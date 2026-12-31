@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PulseGuard — Workshop Machine Failure Forecaster</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/tokens.css?v=5" />
+  <link rel="stylesheet" href="/static/css/layout.css?v=5" />
+  <link rel="stylesheet" href="/static/css/components.css?v=5" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <!-- Public Landing Showcase (Original PulseGuard AI Design) -->
+  <div class="landing-shell" id="landing-shell">
+    <header class="landing-nav">
+      <div style="display:flex;align-items:center;gap:11px;">
+        <div class="brand-mark">PG</div>
+        <div class="brand-text">
+          <span class="brand-name">PulseGuard AI</span>
+          <span class="brand-sub">Predictive Maintenance</span>
+        </div>
+      </div>
+      <nav class="landing-nav-links">
+        <a href="#lp-capabilities">Capabilities</a>
+        <a href="#lp-applications">Applications</a>
+        <a href="#lp-check">Live ML Check</a>
+        <a href="#lp-workflow">Workflow</a>
+      </nav>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button class="btn btn-secondary btn-sm" id="lp-theme-btn">Light</button>
+        <button class="btn btn-secondary btn-sm" id="lp-signin-btn">Sign In</button>
+        <button class="btn btn-primary btn-sm" id="lp-start-btn">Get Started</button>
+      </div>
+    </header>
+
+    <div class="landing-container">
+      <!-- Split Editorial Hero -->
+      <section class="landing-hero">
+        <div>
+          <div class="hero-eyebrow">Real-Time Workshop Reliability Platform</div>
+          <h1>Foresee Breakdowns <span>Before They Stop</span> Your Floor.</h1>
+          <p class="landing-hero-copy">
+            PulseGuard AI combines live <span class="mono">physical_iot</span> sensor telemetry,
+            a leak-free Random Forest model trained on the public AI4I 2020 industrial dataset,
+            and conflict-free technician scheduling inside one unified workspace.
+          </p>
+          <div class="hero-actions">
+            <a href="#lp-check" class="btn btn-primary">Try Live ML Check</a>
+            <button class="btn btn-secondary" id="lp-console-btn">Open Control Room</button>
+          </div>
+        </div>
+
+        <aside class="landing-spec-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+            <strong style="font-size:14px;">Verified Model Snapshot</strong>
+            <span class="badge badge-healthy"><span class="dot dot-pulse"></span> Online</span>
+          </div>
+          <div class="spec-row"><span style="color:var(--text-secondary)">Dataset Source</span><span class="mono">UCI AI4I 2020</span></div>
+          <div class="spec-row"><span style="color:var(--text-secondary)">Selected Model</span><span class="mono">Random Forest</span></div>
+          <div class="spec-row"><span style="color:var(--text-secondary)">ROC-AUC (Hold-out)</span><span class="mono" id="lp-roc">—</span></div>
+          <div class="spec-row"><span style="color:var(--text-secondary)">Recall (Failures Caught)</span><span class="mono" id="lp-recall">—</span></div>
+          <div class="spec-row"><span style="color:var(--text-secondary)">Telemetry Mode</span><span class="badge badge-physical_iot">LIVE IOT ONLY</span></div>
+          <div class="spec-row"><span style="color:var(--text-secondary)">Validation Method</span><span class="mono">Chronological 80/20</span></div>
+        </aside>
+      </section>
+
+      <!-- Core Capabilities -->
+      <section class="landing-section" id="lp-capabilities">
+        <div class="landing-section-head">
+          <div class="hero-eyebrow">Platform Capabilities</div>
+          <h2>Built for Real Workshop Operations</h2>
+          <p>Every module connects directly to PostgreSQL and FastAPI so decisions rely on actual measurements, not static mockups.</p>
+        </div>
+        <div class="cap-grid">
+          <article class="cap-card">
+            <div class="cap-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
+            <h3>Live IoT Telemetry</h3>
+            <p>Stream temperature, vibration, load, and operating hours over WebSockets with dynamic TLS support.</p>
+          </article>
+          <article class="cap-card">
+            <div class="cap-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></div>
+            <h3>Leak-Free ML Forecasting</h3>
+            <p>Scikit-learn Pipeline fitted chronologically prevents leakage and outputs real probability scores.</p>
+          </article>
+          <article class="cap-card">
+            <div class="cap-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></div>
+            <h3>Maintenance Feedback</h3>
+            <p>Logging repairs updates history and automatically resets wear-hour features for subsequent forecasts.</p>
+          </article>
+          <article class="cap-card">
+            <div class="cap-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
+            <h3>Conflict-Free Scheduling</h3>
+            <p>Auto-scheduler ranks machines by ML risk and assigns available technicians without time overlaps.</p>
+          </article>
+          <article class="cap-card">
+            <div class="cap-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></div>
+            <h3>Alert Lifecycle</h3>
+            <p>Non-spam warning and critical alerts track open, acknowledged, and resolved states in real time.</p>
+          </article>
+          <article class="cap-card">
+            <div class="cap-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+            <h3>Secure Access &amp; Audits</h3>
+            <p>Salted scrypt login, role tags, X-API-Key sensor protection, and downloadable CSV audit reports.</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- Applications -->
+      <section class="landing-section" id="lp-applications">
+        <div class="landing-section-head">
+          <div class="hero-eyebrow">Where It Fits</div>
+          <h2>Workshop &amp; Industrial Applications</h2>
+          <p>One lightweight monitoring layer adaptable across machining, assembly, and engineering labs.</p>
+        </div>
+        <div class="apps-grid">
+          <div class="app-tile"><span class="app-tile-dot"></span>CNC Machining Bays</div>
+          <div class="app-tile"><span class="app-tile-dot"></span>Hydraulic Press Lines</div>
+          <div class="app-tile"><span class="app-tile-dot"></span>Milling &amp; Lathe Units</div>
+          <div class="app-tile"><span class="app-tile-dot"></span>Air Compressor Rooms</div>
+          <div class="app-tile"><span class="app-tile-dot"></span>Tool &amp; Die Workshops</div>
+          <div class="app-tile"><span class="app-tile-dot"></span>Maintenance Teams</div>
+          <div class="app-tile"><span class="app-tile-dot"></span>IoT Retrofitted Assets</div>
+          <div class="app-tile"><span class="app-tile-dot"></span>Engineering Teaching Labs</div>
+        </div>
+      </section>
+
+    </div><!-- end upper container -->
+
+    <!-- Full-Width Navy Machine Health Dashboard Band -->
+    <section class="health-band" id="lp-check">
+      <div class="landing-container">
+        <div class="health-band-head">
+          <div class="hero-eyebrow">Real Trained ML • AI4I 2020 Random Forest</div>
+          <h2>Machine Health Dashboard</h2>
+          <div class="health-accent-line"></div>
+          <p>Enter workshop operating readings to run a live prediction using the trained Scikit-learn Random Forest model. Test inputs are never saved into your live IoT tables.</p>
+        </div>
+
+        <div class="band-kpi-row">
+          <div class="band-kpi">
+            <span>Total Machines</span>
+            <strong id="band-kpi-total">—</strong>
+            <small>Registered in DB</small>
+          </div>
+          <div class="band-kpi">
+            <span>Healthy</span>
+            <strong id="band-kpi-healthy" style="color:#34d399">—</strong>
+            <small>Normal condition</small>
+          </div>
+          <div class="band-kpi">
+            <span>Needs Attention</span>
+            <strong id="band-kpi-attention" style="color:#fbbf24">—</strong>
+            <small>Check recommended</small>
+          </div>
+          <div class="band-kpi">
+            <span>Critical</span>
+            <strong id="band-kpi-critical" style="color:#f87171">—</strong>
+            <small>Inspection required</small>
+          </div>
+        </div>
+
+        <div class="band-panels">
+          <div class="band-panel">
+            <div class="band-panel-eyebrow">Machine Input</div>
+            <h3>Test a Machine</h3>
+            <form id="lp-test-form" class="form-grid">
+              <div class="form-field full">
+                <label class="form-label">Machine name</label>
+                <input class="input" name="machine_label" value="Lathe Machine 01" maxlength="80" required />
+              </div>
+              <div class="form-field">
+                <label class="form-label">Temperature (°C)</label>
+                <input class="input" type="number" step="0.1" min="-20" max="250" name="temperature_c" value="68" required />
+              </div>
+              <div class="form-field">
+                <label class="form-label">Vibration (mm/s)</label>
+                <input class="input" type="number" step="0.1" min="0" max="100" name="vibration_mm_s" value="4.2" required />
+              </div>
+              <div class="form-field">
+                <label class="form-label">Load (%)</label>
+                <input class="input" type="number" step="0.1" min="0" max="150" name="load_percent" value="70" required />
+              </div>
+              <div class="form-field">
+                <label class="form-label">Hours since maintenance</label>
+                <input class="input" type="number" step="1" min="0" name="hours_since_maintenance" value="120" required />
+              </div>
+              <div class="form-field full">
+                <button type="submit" class="band-btn">Check Machine Condition</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="band-panel">
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <div class="band-panel-eyebrow">Trained ML Result</div>
+              <span class="badge badge-accent" id="lp-test-ver">Ready</span>
+            </div>
+            <div class="risk-ring-wrap">
+              <h3 id="lp-test-machine" style="margin:6px 0 4px;">Lathe Machine 01</h3>
+              <div class="risk-ring" id="lp-risk-ring" style="--pct:0;--ring-color:#10b981;">
+                <div class="risk-ring-inner">
+                  <strong id="lp-risk-score" style="color:#0f172a;">—</strong>
+                  <span style="color:#64748b;">failure risk</span>
+                </div>
+              </div>
+              <div id="lp-risk-badge"><span class="badge badge-healthy">READY TO CHECK</span></div>
+              <p id="lp-risk-msg" style="font-size:13px;color:#475569;margin:12px 0 0;max-width:340px;">
+                Click "Check Machine Condition" to evaluate these values with your trained Random Forest model.
+              </p>
+              <div class="result-meta">
+                <span>Temperature<b id="lp-meta-temp">68 °C</b></span>
+                <span>Vibration<b id="lp-meta-vib">4.2 mm/s</b></span>
+                <span>Load<b id="lp-meta-load">70 %</b></span>
+                <span>Factor<b id="lp-risk-factor">—</b></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="landing-container"><!-- reopen lower container -->
+
+      <!-- Workflow -->
+      <section class="landing-section" id="lp-workflow">
+        <div class="landing-section-head">
+          <div class="hero-eyebrow">Operational Pipeline</div>
+          <h2>From Sensor Reading to Action</h2>
+        </div>
+        <div class="workflow-strip">
+          <div class="workflow-step"><span class="workflow-num">01</span><div><strong>Ingest</strong><span>Validated HTTP POST tagged physical_iot</span></div></div>
+          <div class="workflow-step"><span class="workflow-num">02</span><div><strong>Forecast</strong><span>Trained Random Forest predicts risk</span></div></div>
+          <div class="workflow-step"><span class="workflow-num">03</span><div><strong>Notify</strong><span>Alerts broadcast live via WebSocket</span></div></div>
+          <div class="workflow-step"><span class="workflow-num">04</span><div><strong>Resolve</strong><span>Auto-schedule technician &amp; reset wear</span></div></div>
+        </div>
+      </section>
+
+      <!-- CTA -->
+      <section class="landing-section">
+        <div class="landing-cta">
+          <div>
+            <div class="hero-eyebrow">Control Room Access</div>
+            <h2 style="margin:0 0 6px;font-size:24px;">Ready to monitor your workshop live?</h2>
+            <p style="margin:0;color:var(--text-secondary);font-size:14px;">Sign in or create an account to access all 9 operational pages, reports, and scheduling tools.</p>
+          </div>
+          <button class="btn btn-primary" id="lp-cta-btn">Launch Dashboard</button>
+        </div>
+      </section>
+
+      <footer class="landing-footer">
+        <div class="landing-footer-inner">
+          <span><strong>PulseGuard AI</strong> — Workshop Machine Failure Forecaster</span>
+          <span>FastAPI · PostgreSQL · Scikit-learn · WebSockets</span>
+          <a href="#landing-shell" style="color:var(--text-secondary);text-decoration:none;">Back to top ↑</a>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <div class="app-shell" id="app-shell" style="display:none;">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-mark">PG</div>
+        <div class="brand-text">
+          <span class="brand-name">PulseGuard AI</span>
+          <span class="brand-sub">Industrial Monitor</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebar-nav">
+        <div class="nav-section-label">Monitoring</div>
+        <a class="nav-item active" data-page="overview" href="#overview">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          Overview Dashboard
+        </a>
+        <a class="nav-item" data-page="monitoring" href="#monitoring">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          Live Monitoring
+        </a>
+        <a class="nav-item" data-page="predictions" href="#predictions">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a4 4 0 0 1 4 4v1a4 4 0 0 1 4 4v1a4 4 0 0 1-4 4v2a4 4 0 0 1-8 0v-2a4 4 0 0 1-4-4v-1a4 4 0 0 1 4-4V6a4 4 0 0 1 4-4z"/></svg>
+          AI Failure Prediction
+        </a>
+
+        <div class="nav-section-label">Operations</div>
+        <a class="nav-item" data-page="machines" href="#machines">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V4a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v3"/></svg>
+          Machine Management
+        </a>
+        <a class="nav-item" data-page="maintenance" href="#maintenance">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+          Maintenance History
+        </a>
+        <a class="nav-item" data-page="scheduling" href="#scheduling">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          Inspection Scheduling
+        </a>
+        <a class="nav-item" data-page="alerts" href="#alerts">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          Alerts &amp; Notifications
+          <span class="nav-badge" id="alert-nav-badge" style="display:none;">0</span>
+        </a>
+
+        <div class="nav-section-label">System</div>
+        <a class="nav-item" data-page="reports" href="#reports">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          Reports &amp; Analytics
+        </a>
+        <a class="nav-item" data-page="settings" href="#settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          Settings
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div>Workshop Failure Forecaster</div>
+        <div style="margin-top:6px;">
+          <button class="btn btn-secondary btn-sm" id="back-to-landing-btn" style="width:100%;">View Showcase</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Toggle Menu">☰</button>
+          <h1 class="page-title" id="page-title">Overview Dashboard</h1>
+        </div>
+        <div class="topbar-right">
+          <span class="badge badge-physical_iot"><span class="dot"></span> LIVE IOT ONLY</span>
+          <span class="badge badge-neutral" id="ws-status">
+            <span class="dot"></span> Connecting...
+          </span>
+          <span class="badge badge-neutral" id="user-badge" style="display:none;"></span>
+          <button class="btn btn-secondary btn-sm" id="logout-btn" style="display:none;">Sign Out</button>
+          <button class="btn btn-secondary btn-sm" id="theme-toggle-btn" title="Toggle Light/Dark Theme">Light</button>
+        </div>
+      </header>
+
+      <main class="content" id="page-content">
+        <div class="card">
+          <div style="font-size:13px;color:var(--text-secondary);margin-bottom:10px;">
+            Loading live workshop data from backend...
+          </div>
+          <div class="skeleton" style="width:45%;margin-bottom:10px;"></div>
+          <div class="skeleton" style="width:100%;height:120px;"></div>
+          <div id="file-protocol-warning" style="display:none;margin-top:14px;" class="error-banner">
+            You opened <code>index.html</code> directly as a file. Start the FastAPI server with
+            <code>uvicorn backend.main:app --reload</code> and visit
+            <strong>http://127.0.0.1:8000/</strong> instead.
+          </div>
+        </div>
+      </main>
+      <script>
+        if (window.location.protocol === "file:") {
+          var w = document.getElementById("file-protocol-warning");
+          if (w) w.style.display = "block";
+        }
+      </script>
+    </div>
+  </div>
+
+  <!-- Auth Modal (opened from Landing or when signed out) -->
+  <div class="auth-overlay hidden" id="auth-overlay">
+    <div class="auth-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
+        <div class="auth-brand" style="margin-bottom:0;">
+          <div class="brand-mark">PG</div>
+          <div>
+            <div class="brand-name" style="font-size:17px;">PulseGuard AI</div>
+            <div class="brand-sub">Real-Time Machine Monitoring</div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" id="auth-close-btn">✕</button>
+      </div>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" id="auth-tab-login">Sign In</button>
+        <button type="button" class="auth-tab" id="auth-tab-register">Create Account</button>
+      </div>
+
+      <div id="auth-error" class="error-banner" style="display:none;margin-bottom:12px;"></div>
+
+      <form id="auth-login-form" class="auth-form">
+        <div class="form-field">
+          <label class="form-label">Email Address</label>
+          <input class="input" type="email" name="email" placeholder="engineer@workshop.com" required />
+        </div>
+        <div class="form-field">
+          <label class="form-label">Password</label>
+          <input class="input" type="password" name="password" placeholder="Enter password" required />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;margin-top:6px;">Sign In</button>
+      </form>
+
+      <form id="auth-register-form" class="auth-form" style="display:none;">
+        <div class="form-field">
+          <label class="form-label">Full Name</label>
+          <input class="input" type="text" name="full_name" placeholder="Your Name" required />
+        </div>
+        <div class="form-field">
+          <label class="form-label">Email Address</label>
+          <input class="input" type="email" name="email" placeholder="you@workshop.com" required />
+        </div>
+        <div class="form-field">
+          <label class="form-label">Password (min 6 chars)</label>
+          <input class="input" type="password" name="password" minlength="6" placeholder="Create strong password" required />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;margin-top:6px;">Create Account</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Reusable Modal -->
+  <div class="modal-backdrop" id="modal-backdrop">
+    <div class="modal">
+      <div class="card-header">
+        <h3 class="card-title" id="modal-title">Modal</h3>
+        <button class="btn btn-secondary btn-sm" id="modal-close-btn">✕</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Toasts -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="/static/js/api.js?v=5"></script>
+  <script src="/static/js/charts.js?v=5"></script>
+  <script src="/static/js/app.js?v=5"></script>
+</body>
+</html>

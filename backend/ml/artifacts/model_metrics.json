@@ -1,0 +1,67 @@
+{
+  "model_version": "ai4i-rf-v1.0",
+  "selected_model": "random_forest_primary",
+  "training_data_source": "ai4i_benchmark",
+  "dataset_file": "ai4i2020.csv",
+  "total_rows": 10000,
+  "train_rows": 8000,
+  "test_rows": 2000,
+  "positive_rate": 0.0339,
+  "validation_strategy": "Chronological 80/20 hold-out + TimeSeriesSplit(n_splits=5)",
+  "leakage_prevention": "SimpleImputer & StandardScaler fitted strictly inside sklearn Pipeline on training folds only.",
+  "feature_columns": [
+    "temperature_c",
+    "load_percent",
+    "vibration_mm_s",
+    "hours_since_maintenance"
+  ],
+  "feature_mapping_notes": {
+    "temperature_c": "Process temperature [K] - 273.15",
+    "load_percent": "Torque [Nm] / 77.0 * 100 (clipped 0..150)",
+    "vibration_mm_s": "|Rotational speed [rpm] - 1500| / 120 (proxy; AI4I 2020 has no raw accelerometer)",
+    "hours_since_maintenance": "Tool wear [min] / 60 * 100"
+  },
+  "models": {
+    "logistic_regression_baseline": {
+      "precision": 0.1,
+      "recall": 0.8205,
+      "f1_score": 0.1783,
+      "roc_auc": 0.9218,
+      "pr_auc": 0.3991,
+      "confusion_matrix": [
+        [
+          1673,
+          288
+        ],
+        [
+          7,
+          32
+        ]
+      ],
+      "test_samples": 2000,
+      "test_positives": 39,
+      "cv_mean_recall_timeseries": 0.8016
+    },
+    "random_forest_primary": {
+      "precision": 0.2113,
+      "recall": 0.7692,
+      "f1_score": 0.3315,
+      "roc_auc": 0.967,
+      "pr_auc": 0.5223,
+      "confusion_matrix": [
+        [
+          1849,
+          112
+        ],
+        [
+          9,
+          30
+        ]
+      ],
+      "test_samples": 2000,
+      "test_positives": 39,
+      "cv_mean_recall_timeseries": 0.6612
+    }
+  },
+  "trained_at": "2026-12-28T14:24:54.234663+00:00"
+}

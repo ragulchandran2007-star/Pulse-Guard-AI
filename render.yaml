@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: workshop-machine-failure-forecaster
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && python -m backend.ml.train
+    startCommand: python -m backend.db.init_db && uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ORIGINS
+        value: "*"
+      - key: IOT_API_KEY
+        generateValue: true
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ALLOW_SIMULATED_DATA
+        value: "false"
