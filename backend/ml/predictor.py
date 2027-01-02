@@ -1,4 +1,4 @@
-"""Real-only ML inference loader.
+"""Real-only ML inference loader for the Microsoft Azure PdM dataset.
 
 Strictly uses the trained Scikit-learn Pipeline saved by backend/ml/train.py.
 Never generates hardcoded probabilities or random numbers.
@@ -17,7 +17,7 @@ METRICS_PATH = ARTIFACT_DIR / "model_metrics.json"
 
 
 class FailurePredictor:
-    """Loads the trained pipeline and predicts machine failure probability."""
+    """Loads the trained pipeline and predicts 24-hour machine failure probability."""
 
     def __init__(self, model_path: Path = MODEL_PATH, metrics_path: Path = METRICS_PATH) -> None:
         self.model_path = model_path
@@ -48,22 +48,37 @@ class FailurePredictor:
 
     def predict(
         self,
-        temperature_c: float,
-        load_percent: float,
-        vibration_mm_s: float,
-        hours_since_maintenance: float,
+        volt: float | None = None,
+        rotate: float | None = None,
+        pressure: float | None = None,
+        vibration: float | None = None,
+        age: float | None = None,
+        *,
+        temperature_c: float | None = None,
+        load_percent: float | None = None,
+        vibration_mm_s: float | None = None,
+        hours_since_maintenance: float | None = None,
         warning_threshold: float = 0.35,
         critical_threshold: float = 0.70,
     ) -> dict[str, Any]:
-        """Run real model inference via Pipeline.predict_proba()."""
+        """Run real model inference via Pipeline.predict_proba() on Azure PdM channels."""
         pipeline = self._load()
+
+        # Support both direct Azure PdM inputs and legacy sensor DB column names
+        v_val = float(volt if volt is not None else (temperature_c if temperature_c is not None else 170.0))
+        r_val = float(rotate if rotate is not None else (load_percent * 5.5 if load_percent is not None else 446.0))
+        p_val = float(pressure if pressure is not None else 100.0)
+        vib_val = float(vibration if vibration is not None else (vibration_mm_s if vibration_mm_s is not None else 40.0))
+        age_val = float(age if age is not None else (max(1.0, (hours_since_maintenance or 0.0) / 100.0) if hours_since_maintenance is not None else 10.0))
+
         features = pd.DataFrame(
             [
                 {
-                    "temperature_c": float(temperature_c),
-                    "load_percent": float(load_percent),
-                    "vibration_mm_s": float(vibration_mm_s),
-                    "hours_since_maintenance": float(hours_since_maintenance),
+                    "volt": v_val,
+                    "rotate": r_val,
+                    "pressure": p_val,
+                    "vibration": vib_val,
+                    "age": age_val,
                 }
             ]
         )
@@ -77,9 +92,7 @@ class FailurePredictor:
         else:
             risk_level = "healthy"
 
-        fault_type = self._classify_dominant_factor(
-            temperature_c, load_percent, vibration_mm_s, hours_since_maintenance, risk_level
-        )
+        fault_type = self._classify_dominant_factor(v_val, r_val, p_val, vib_val, age_val, risk_level)
         model_version = "unknown"
         if self.metrics_path.exists():
             model_version = self.get_metrics().get("model_version", "unknown")
@@ -93,26 +106,26 @@ class FailurePredictor:
 
     @staticmethod
     def _classify_dominant_factor(
-        temperature_c: float,
-        load_percent: float,
-        vibration_mm_s: float,
-        hours_since_maintenance: float,
+        volt: float,
+        rotate: float,
+        pressure: float,
+        vibration: float,
+        age: float,
         risk_level: str,
     ) -> str:
-        """Human-readable label describing the strongest elevated sensor reading."""
         if risk_level == "healthy":
             return "Normal Operation"
-        if temperature_c >= 80.0 and load_percent >= 85.0:
-            return "Overload / Thermal Stress"
-        if temperature_c >= 80.0:
-            return "Thermal / Cooling Risk"
-        if vibration_mm_s >= 5.0:
-            return "Bearing / Vibration Risk"
-        if load_percent >= 85.0:
-            return "Excessive Load"
-        if hours_since_maintenance >= 250.0:
-            return "Tool / Component Wear"
-        return "Multi-Sensor Anomaly"
+        if volt >= 190.0:
+            return "High Voltage Anomaly (comp1/comp2)"
+        if rotate <= 370.0:
+            return "Low Rotation Speed (comp2)"
+        if pressure >= 118.0:
+            return "High Pressure Fault (comp3)"
+        if vibration >= 48.0:
+            return "Excessive Vibration (comp4)"
+        if age >= 16.0:
+            return "Aging Component Wear"
+        return "Multi-Sensor Azure PdM Anomaly"
 
 
 predictor = FailurePredictor()

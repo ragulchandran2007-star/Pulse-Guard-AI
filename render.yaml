@@ -4,7 +4,7 @@ services:
     runtime: python
     plan: free
     buildCommand: pip install -r requirements.txt && python -m backend.ml.train
-    startCommand: python -m backend.db.init_db && uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+    startCommand: python -m backend.db.init_db && python -m backend.db.seed_azure_pdm && uvicorn backend.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
     envVars:
       - key: ENVIRONMENT

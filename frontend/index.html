@@ -7,9 +7,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/css/tokens.css?v=5" />
-  <link rel="stylesheet" href="/static/css/layout.css?v=5" />
-  <link rel="stylesheet" href="/static/css/components.css?v=5" />
+  <link rel="stylesheet" href="/static/css/tokens.css?v=6" />
+  <link rel="stylesheet" href="/static/css/layout.css?v=6" />
+  <link rel="stylesheet" href="/static/css/components.css?v=6" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -43,9 +43,9 @@
           <div class="hero-eyebrow">Real-Time Workshop Reliability Platform</div>
           <h1>Foresee Breakdowns <span>Before They Stop</span> Your Floor.</h1>
           <p class="landing-hero-copy">
-            PulseGuard AI combines live <span class="mono">physical_iot</span> sensor telemetry,
-            a leak-free Random Forest model trained on the public AI4I 2020 industrial dataset,
-            and conflict-free technician scheduling inside one unified workspace.
+            PulseGuard AI monitors hourly telemetry across <strong>100 workshop machines (M001–M100)</strong>
+            using the official <strong>Microsoft Azure Predictive Maintenance (PdM)</strong> dataset,
+            leak-free Random Forest forecasting, and conflict-free technician scheduling.
           </p>
           <div class="hero-actions">
             <a href="#lp-check" class="btn btn-primary">Try Live ML Check</a>
@@ -58,11 +58,11 @@
             <strong style="font-size:14px;">Verified Model Snapshot</strong>
             <span class="badge badge-healthy"><span class="dot dot-pulse"></span> Online</span>
           </div>
-          <div class="spec-row"><span style="color:var(--text-secondary)">Dataset Source</span><span class="mono">UCI AI4I 2020</span></div>
+          <div class="spec-row"><span style="color:var(--text-secondary)">Dataset Source</span><span class="mono">Azure PdM (M001–M100)</span></div>
           <div class="spec-row"><span style="color:var(--text-secondary)">Selected Model</span><span class="mono">Random Forest</span></div>
           <div class="spec-row"><span style="color:var(--text-secondary)">ROC-AUC (Hold-out)</span><span class="mono" id="lp-roc">—</span></div>
           <div class="spec-row"><span style="color:var(--text-secondary)">Recall (Failures Caught)</span><span class="mono" id="lp-recall">—</span></div>
-          <div class="spec-row"><span style="color:var(--text-secondary)">Telemetry Mode</span><span class="badge badge-physical_iot">LIVE IOT ONLY</span></div>
+          <div class="spec-row"><span style="color:var(--text-secondary)">Features</span><span class="mono">volt / rotate / press / vib</span></div>
           <div class="spec-row"><span style="color:var(--text-secondary)">Validation Method</span><span class="mono">Chronological 80/20</span></div>
         </aside>
       </section>
@@ -133,10 +133,10 @@
     <section class="health-band" id="lp-check">
       <div class="landing-container">
         <div class="health-band-head">
-          <div class="hero-eyebrow">Real Trained ML • AI4I 2020 Random Forest</div>
+          <div class="hero-eyebrow">Real Trained ML • Microsoft Azure PdM (M001–M100)</div>
           <h2>Machine Health Dashboard</h2>
           <div class="health-accent-line"></div>
-          <p>Enter workshop operating readings to run a live prediction using the trained Scikit-learn Random Forest model. Test inputs are never saved into your live IoT tables.</p>
+          <p>Hourly telemetry across 100 workshop machines from the Kaggle Microsoft Azure Predictive Maintenance dataset. Test any machine values below using the trained Random Forest model.</p>
         </div>
 
         <div class="band-kpi-row">
@@ -172,20 +172,20 @@
                 <input class="input" name="machine_label" value="Lathe Machine 01" maxlength="80" required />
               </div>
               <div class="form-field">
-                <label class="form-label">Temperature (°C)</label>
-                <input class="input" type="number" step="0.1" min="-20" max="250" name="temperature_c" value="68" required />
+                <label class="form-label">Voltage (V)</label>
+                <input class="input" type="number" step="0.1" min="0" max="300" name="temperature_c" value="172" required />
               </div>
               <div class="form-field">
                 <label class="form-label">Vibration (mm/s)</label>
-                <input class="input" type="number" step="0.1" min="0" max="100" name="vibration_mm_s" value="4.2" required />
+                <input class="input" type="number" step="0.1" min="0" max="100" name="vibration_mm_s" value="41.5" required />
               </div>
               <div class="form-field">
-                <label class="form-label">Load (%)</label>
-                <input class="input" type="number" step="0.1" min="0" max="150" name="load_percent" value="70" required />
+                <label class="form-label">Pressure</label>
+                <input class="input" type="number" step="0.1" min="0" max="200" name="load_percent" value="101" required />
               </div>
               <div class="form-field">
-                <label class="form-label">Hours since maintenance</label>
-                <input class="input" type="number" step="1" min="0" name="hours_since_maintenance" value="120" required />
+                <label class="form-label">Machine Age (years)</label>
+                <input class="input" type="number" step="1" min="0" name="hours_since_maintenance" value="12" required />
               </div>
               <div class="form-field full">
                 <button type="submit" class="band-btn">Check Machine Condition</button>
@@ -211,9 +211,9 @@
                 Click "Check Machine Condition" to evaluate these values with your trained Random Forest model.
               </p>
               <div class="result-meta">
-                <span>Temperature<b id="lp-meta-temp">68 °C</b></span>
-                <span>Vibration<b id="lp-meta-vib">4.2 mm/s</b></span>
-                <span>Load<b id="lp-meta-load">70 %</b></span>
+                <span>Voltage<b id="lp-meta-temp">172 V</b></span>
+                <span>Vibration<b id="lp-meta-vib">41.5</b></span>
+                <span>Pressure<b id="lp-meta-load">101</b></span>
                 <span>Factor<b id="lp-risk-factor">—</b></span>
               </div>
             </div>
@@ -389,13 +389,20 @@
       <form id="auth-login-form" class="auth-form">
         <div class="form-field">
           <label class="form-label">Email Address</label>
-          <input class="input" type="email" name="email" placeholder="engineer@workshop.com" required />
+          <input class="input" type="email" name="email" placeholder="admin@workshop.com" required />
         </div>
         <div class="form-field">
           <label class="form-label">Password</label>
           <input class="input" type="password" name="password" placeholder="Enter password" required />
         </div>
-        <button type="submit" class="btn btn-primary" style="width:100%;margin-top:6px;">Sign In</button>
+        <button type="submit" class="btn btn-primary" style="width:100%;margin-top:6px;">Sign In to Maintenance Console</button>
+        <div style="margin-top:10px;padding:12px;border-radius:8px;background:var(--bg-input);border:1px solid var(--border-subtle);font-size:12px;color:var(--text-secondary);">
+          <strong style="color:var(--text-primary);display:block;margin-bottom:4px;">Demo Credentials (Configurable via .env)</strong>
+          Email: <code class="mono">admin@workshop.com</code> &nbsp;|&nbsp; Password: <code class="mono">workshop2026</code>
+          <div style="margin-top:5px;color:var(--text-muted);font-size:11.5px;">
+            Streams real hourly telemetry across 100 workshop machines (<code class="mono">M001</code>–<code class="mono">M100</code>) from the Microsoft Azure Predictive Maintenance dataset.
+          </div>
+        </div>
       </form>
 
       <form id="auth-register-form" class="auth-form" style="display:none;">
@@ -430,8 +437,8 @@
   <!-- Toasts -->
   <div class="toast-container" id="toast-container"></div>
 
-  <script src="/static/js/api.js?v=5"></script>
-  <script src="/static/js/charts.js?v=5"></script>
-  <script src="/static/js/app.js?v=5"></script>
+  <script src="/static/js/api.js?v=6"></script>
+  <script src="/static/js/charts.js?v=6"></script>
+  <script src="/static/js/app.js?v=6"></script>
 </body>
 </html>

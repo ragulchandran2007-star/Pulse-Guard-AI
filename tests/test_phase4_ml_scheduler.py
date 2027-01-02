@@ -68,7 +68,7 @@ def test_model_metrics_and_prediction_range(
     metrics_res = client.get("/api/v1/predictions/metrics")
     assert metrics_res.status_code == 200
     metrics = metrics_res.json()
-    assert metrics["training_data_source"] == "ai4i_benchmark"
+    assert metrics["training_data_source"] == "azure_pdm_benchmark"
     assert metrics["validation_strategy"].startswith("Chronological")
     assert "random_forest_primary" in metrics["models"]
     assert "logistic_regression_baseline" in metrics["models"]

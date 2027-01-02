@@ -173,10 +173,10 @@ class PredictionResponse(BaseModel):
 
 class PredictionTestRequest(BaseModel):
     machine_label: str = Field(default="Workshop Machine", min_length=1, max_length=80)
-    temperature_c: float = Field(..., ge=-20.0, le=250.0, examples=[68.0])
-    vibration_mm_s: float = Field(..., ge=0.0, le=100.0, examples=[4.2])
-    load_percent: float = Field(..., ge=0.0, le=150.0, examples=[72.0])
-    hours_since_maintenance: float = Field(..., ge=0.0, examples=[120.0])
+    temperature_c: float = Field(..., ge=-20.0, le=350.0, examples=[172.0])
+    vibration_mm_s: float = Field(..., ge=0.0, le=150.0, examples=[41.5])
+    load_percent: float = Field(..., ge=0.0, le=250.0, examples=[101.0])
+    hours_since_maintenance: float = Field(..., ge=0.0, examples=[12.0])
 
 
 class PredictionTestResponse(BaseModel):

@@ -110,8 +110,9 @@ async function renderOverview() {
         <div class="hero-eyebrow">Smart Industrial Predictive Maintenance</div>
         <h2 class="hero-title">Predict Machine Failure. <span>Prevent Downtime.</span></h2>
         <p class="hero-copy">
-          Monitor real-time <span class="mono">physical_iot</span> sensor streams, run live AI4I 2020 Random Forest
-          risk checks, and auto-schedule conflict-free technician inspections from one control room.
+          Monitoring hourly telemetry across <strong>100 workshop machines (M001–M100)</strong> using the
+          <strong>Microsoft Azure Predictive Maintenance (PdM)</strong> dataset, Random Forest forecasting,
+          and conflict-free technician scheduling.
         </p>
       </div>
       <div class="hero-actions">
@@ -231,7 +232,7 @@ async function renderOverview() {
     </section>
     <section class="workflow-strip">
       <div class="workflow-step"><span class="workflow-num">01</span><div><strong>Collect IoT Data</strong><span>Temperature, vibration, load &amp; hours</span></div></div>
-      <div class="workflow-step"><span class="workflow-num">02</span><div><strong>ML Risk Analysis</strong><span>Trained Random Forest (AI4I 2020)</span></div></div>
+      <div class="workflow-step"><span class="workflow-num">02</span><div><strong>ML Risk Analysis</strong><span>Trained Random Forest (Azure PdM)</span></div></div>
       <div class="workflow-step"><span class="workflow-num">03</span><div><strong>Alert &amp; Triage</strong><span>Live WebSocket warning notifications</span></div></div>
       <div class="workflow-step"><span class="workflow-num">04</span><div><strong>Plan Maintenance</strong><span>Conflict-free technician scheduling</span></div></div>
     </section>
@@ -447,7 +448,7 @@ async function renderPredictions() {
       <div class="card">
         <div class="card-header">
           <div>
-            <h3 class="card-title">Model Evaluation (AI4I 2020 Benchmark)</h3>
+            <h3 class="card-title">Model Evaluation (Microsoft Azure PdM)</h3>
             <p class="card-subtitle">${metrics ? escapeHtml(metrics.validation_strategy) : "Model metrics unavailable"}</p>
           </div>
           ${metrics ? `<span class="badge badge-accent">${escapeHtml(metrics.model_version)}</span>` : ""}
@@ -1167,9 +1168,9 @@ function bindLandingUI() {
         $("lp-risk-msg").textContent = res.recommendation;
         $("lp-risk-factor").textContent = res.predicted_fault_type;
         $("lp-test-ver").textContent = res.model_version;
-        if ($("lp-meta-temp")) $("lp-meta-temp").textContent = `${temp} °C`;
-        if ($("lp-meta-vib")) $("lp-meta-vib").textContent = `${vib} mm/s`;
-        if ($("lp-meta-load")) $("lp-meta-load").textContent = `${load} %`;
+        if ($("lp-meta-temp")) $("lp-meta-temp").textContent = `${temp} V`;
+        if ($("lp-meta-vib")) $("lp-meta-vib").textContent = `${vib}`;
+        if ($("lp-meta-load")) $("lp-meta-load").textContent = `${load}`;
       } catch (err) {
         toast(err.message, true);
       }

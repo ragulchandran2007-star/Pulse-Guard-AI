@@ -3,19 +3,19 @@
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Dark Control-Room Theme (Default) */
-  --bg-canvas: #090d16;
-  --bg-sidebar: #0d1320;
-  --bg-surface: #111827;
-  --bg-surface-hover: #162033;
-  --bg-elevated: #172133;
-  --bg-input: #0b111d;
-  --border-subtle: #1f2a3d;
-  --border-strong: #2d3c56;
+  /* Dark-Blue Industrial Theme (Default) */
+  --bg-canvas: #070d19;
+  --bg-sidebar: #0c1425;
+  --bg-surface: #111c33;
+  --bg-surface-hover: #152340;
+  --bg-elevated: #172645;
+  --bg-input: #0a1222;
+  --border-subtle: #1f3154;
+  --border-strong: #2e487a;
 
-  --text-primary: #f1f5f9;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
+  --text-primary: #eef4fc;
+  --text-secondary: #a8bdd9;
+  --text-muted: #7088a8;
 
   /* Brand & Semantic Accents */
   --accent: #3b82f6;
