@@ -1181,6 +1181,7 @@ function showAuthError(msg) {
 
 function setSignedInUser(user) {
   state.currentUser = user;
+  API.setUser(user);
   const landing = $("landing-shell");
   const appShell = $("app-shell");
   const overlay = $("auth-overlay");
@@ -1467,15 +1468,35 @@ async function init() {
   bindAuthUI(startDashboard);
   bindLandingUI();
 
-  // Restore session if token exists
+  // Restore session IMMEDIATELY from localStorage so browser refresh has ZERO landing flash
   if (API.getToken()) {
+    const cachedUser = API.getUser();
+    if (cachedUser) {
+      setSignedInUser(cachedUser);
+      startDashboard();
+      // Silently verify token in background; only log out on explicit 401
+      API.get("/api/v1/auth/me")
+        .then((user) => {
+          setSignedInUser(user);
+        })
+        .catch((err) => {
+          if (err && err.status === 401) {
+            API.setToken("");
+            setSignedInUser(null);
+            toast("Your session expired. Please sign in again.", true);
+          }
+        });
+      return;
+    }
     try {
       const user = await API.get("/api/v1/auth/me");
       setSignedInUser(user);
       startDashboard();
       return;
-    } catch (_) {
-      API.setToken("");
+    } catch (err) {
+      if (err && err.status === 401) {
+        API.setToken("");
+      }
     }
   }
   setSignedInUser(null);

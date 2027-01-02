@@ -13,7 +13,22 @@ const API = {
     } else {
       this._cache.clear();
       localStorage.removeItem("pg_token");
+      localStorage.removeItem("pg_user");
     }
+  },
+
+  getUser() {
+    try {
+      const raw = localStorage.getItem("pg_user");
+      return raw ? JSON.parse(raw) : null;
+    } catch (_) {
+      return null;
+    }
+  },
+
+  setUser(user) {
+    if (user) localStorage.setItem("pg_user", JSON.stringify(user));
+    else localStorage.removeItem("pg_user");
   },
 
   clearCache() {
@@ -64,7 +79,9 @@ const API = {
         const body = await res.json();
         detail = body.detail || detail;
       } catch (_) {}
-      throw new Error(detail);
+      const error = new Error(detail);
+      error.status = res.status;
+      throw error;
     }
     const data = await res.json();
     if (isCacheableGet) {
