@@ -73,7 +73,7 @@ async def ingest_sensor_reading(
 
     db.commit()
     db.refresh(reading)
-    api_cache.invalidate("dashboard:")
+    api_cache.invalidate()
 
     # Broadcast live update to all connected WebSocket dashboard clients
     await ws_manager.broadcast_json(

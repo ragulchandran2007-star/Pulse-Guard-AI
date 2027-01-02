@@ -87,7 +87,7 @@ def update_maintenance_record(
         setattr(record, key, value.strip() if isinstance(value, str) else value)
     db.commit()
     db.refresh(record)
-    api_cache.invalidate("dashboard:")
+    api_cache.invalidate()
     return record
 
 
@@ -105,5 +105,5 @@ def delete_maintenance_record(
         )
     db.delete(record)
     db.commit()
-    api_cache.invalidate("dashboard:")
+    api_cache.invalidate()
     return {"status": "deleted", "id": record_id}

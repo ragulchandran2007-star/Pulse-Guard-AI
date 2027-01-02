@@ -180,7 +180,7 @@ def seed_sample_workshop_data(db: Session = Depends(get_db)) -> dict[str, Any]:
             counts["sensor_readings"] += 1
         db.commit()
 
-    api_cache.invalidate("dashboard:")
+    api_cache.invalidate()
     return {"status": "seeded", "added": counts}
 
 
@@ -193,5 +193,5 @@ def reset_operational_data(db: Session = Depends(get_db)) -> dict[str, str]:
     db.execute(delete(Prediction))
     db.execute(delete(SensorReading))
     db.commit()
-    api_cache.invalidate("dashboard:")
+    api_cache.invalidate()
     return {"status": "reset_complete"}

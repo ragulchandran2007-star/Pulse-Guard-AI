@@ -902,7 +902,6 @@ tbody tr:last-child td {
   border: 1px solid var(--band-kpi-border);
   border-radius: var(--radius-md);
   padding: 18px 20px;
-  backdrop-filter: blur(10px);
   box-shadow: var(--shadow-card);
   transition: transform var(--transition), border-color var(--transition);
 }

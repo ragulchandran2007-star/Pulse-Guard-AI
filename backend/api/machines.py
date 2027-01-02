@@ -32,7 +32,7 @@ def create_machine(payload: MachineCreate, db: Session = Depends(get_db)) -> Mac
             detail=f"Machine with code '{machine.machine_code}' already exists.",
         )
     db.refresh(machine)
-    api_cache.invalidate("dashboard:")
+    api_cache.invalidate()
     return machine
 
 
@@ -43,6 +43,10 @@ def list_machines(
     db: Session = Depends(get_db),
 ) -> list[Machine]:
     """List all monitored workshop machines."""
+    cache_key = f"machines:{id(db.get_bind())}:{include_retired}:{search or ''}"
+    cached = api_cache.get(cache_key)
+    if cached is not None:
+        return cached
     stmt = select(Machine)
     if not include_retired:
         stmt = stmt.where(Machine.status != "retired")
@@ -57,7 +61,9 @@ def list_machines(
             )
         )
     stmt = stmt.order_by(Machine.id.asc())
-    return list(db.scalars(stmt).all())
+    rows = list(db.scalars(stmt).all())
+    api_cache.set(cache_key, rows, ttl_seconds=20.0)
+    return rows
 
 
 @router.get("/{machine_id}", response_model=MachineResponse)
@@ -100,7 +106,7 @@ def update_machine(
 
     db.commit()
     db.refresh(machine)
-    api_cache.invalidate("dashboard:")
+    api_cache.invalidate()
     return machine
 
 
@@ -118,5 +124,5 @@ def retire_machine(machine_id: int, db: Session = Depends(get_db)) -> Machine:
     machine.is_active = False
     db.commit()
     db.refresh(machine)
-    api_cache.invalidate("dashboard:")
+    api_cache.invalidate()
     return machine

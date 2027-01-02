@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import desc, func, select
 from sqlalchemy.orm import Session
 
+from backend.core.cache import api_cache
 from backend.db.database import get_db
 from backend.db.models import Machine, Prediction, SensorReading
 from backend.ml.predictor import predictor
@@ -46,6 +47,10 @@ def get_latest_predictions(
     db: Session = Depends(get_db),
 ) -> list[Prediction]:
     """Return the latest ML prediction for each machine."""
+    cache_key = f"predictions:latest:{id(db.get_bind())}:{data_source or 'all'}"
+    cached = api_cache.get(cache_key)
+    if cached is not None:
+        return cached
     subq = select(Prediction.machine_id, func.max(Prediction.id).label("max_id"))
     if data_source is not None:
         subq = subq.where(Prediction.data_source == data_source)
@@ -56,7 +61,9 @@ def get_latest_predictions(
         .join(subq, Prediction.id == subq.c.max_id)
         .order_by(desc(Prediction.failure_probability))
     )
-    return list(db.scalars(stmt).all())
+    rows = list(db.scalars(stmt).all())
+    api_cache.set(cache_key, rows, ttl_seconds=20.0)
+    return rows
 
 
 @router.get("/metrics")

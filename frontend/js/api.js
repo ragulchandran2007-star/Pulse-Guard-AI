@@ -1,7 +1,7 @@
 /* Thin REST + fast client GET cache + cloud-ready WebSocket client */
 const API = {
   _cache: new Map(),
-  _cacheTtlMs: 15000,
+  _cacheTtlMs: 30000,
 
   getToken() {
     return localStorage.getItem("pg_token") || "";

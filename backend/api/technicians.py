@@ -67,5 +67,5 @@ def update_technician(
         setattr(tech, key, value.strip() if isinstance(value, str) else value)
     db.commit()
     db.refresh(tech)
-    api_cache.invalidate("dashboard:")
+    api_cache.invalidate()
     return tech
