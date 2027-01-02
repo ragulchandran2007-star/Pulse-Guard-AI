@@ -10,6 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from backend.api.alerts import router as alerts_router
 from backend.api.auth import router as auth_router
 from backend.api.dashboard import router as dashboard_router
+from backend.api.demo import router as demo_router
 from backend.api.inspections import router as inspections_router
 from backend.api.machines import router as machines_router
 from backend.api.maintenance import router as maintenance_router
@@ -50,6 +51,7 @@ app.include_router(alerts_router)
 app.include_router(inspections_router)
 app.include_router(settings_router)
 app.include_router(dashboard_router)
+app.include_router(demo_router)
 app.include_router(reports_router)
 
 if FRONTEND_DIR.exists():

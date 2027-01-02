@@ -31,3 +31,16 @@ def update_settings(payload: SystemSettingsUpdate, db: Session = Depends(get_db)
     db.commit()
     db.refresh(cfg)
     return cfg
+
+
+@router.post("/reset", response_model=SystemSettingsResponse)
+def reset_settings_to_defaults(db: Session = Depends(get_db)):
+    """Reset all risk and alert thresholds back to factory defaults."""
+    cfg = get_or_create_settings(db)
+    cfg.warning_prob_threshold = 0.35
+    cfg.critical_prob_threshold = 0.70
+    cfg.temp_warning_c = 75.0
+    cfg.vibration_warning_mm_s = 4.5
+    db.commit()
+    db.refresh(cfg)
+    return cfg

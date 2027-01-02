@@ -11,7 +11,13 @@ from backend.core.auth import (
 )
 from backend.db.database import get_db
 from backend.db.models import User
-from backend.schemas import LoginRequest, RegisterRequest, TokenResponse, UserResponse
+from backend.schemas import (
+    LoginRequest,
+    RegisterRequest,
+    TokenResponse,
+    UserResponse,
+    UserUpdate,
+)
 
 router = APIRouter(prefix="/api/v1/auth", tags=["Authentication"])
 
@@ -65,3 +71,33 @@ def login_user(payload: LoginRequest, db: Session = Depends(get_db)) -> TokenRes
 def get_me(current_user: User = Depends(get_current_user)) -> User:
     """Return the currently authenticated user profile."""
     return current_user
+
+
+@router.patch("/me", response_model=UserResponse)
+def update_me(
+    payload: UserUpdate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> User:
+    """Update the signed-in user's profile display name."""
+    user = db.get(User, current_user.id)
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found.")
+    user.full_name = payload.full_name.strip()
+    db.commit()
+    db.refresh(user)
+    return user
+
+
+@router.delete("/me", status_code=status.HTTP_200_OK)
+def delete_me(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, str]:
+    """Permanently delete the currently authenticated user account."""
+    user = db.get(User, current_user.id)
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found.")
+    db.delete(user)
+    db.commit()
+    return {"status": "deleted", "email": current_user.email}

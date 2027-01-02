@@ -294,3 +294,21 @@ class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
     user: UserResponse
+
+
+class UserUpdate(BaseModel):
+    full_name: str = Field(..., min_length=2, max_length=120)
+
+
+class TechnicianUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=120)
+    specialty: str | None = Field(default=None, min_length=2, max_length=80)
+    is_available: bool | None = None
+    shift_window: str | None = Field(default=None, min_length=3, max_length=60)
+
+
+class MaintenanceUpdate(BaseModel):
+    fault_type: str | None = Field(default=None, min_length=2, max_length=100)
+    action_taken: str | None = Field(default=None, min_length=3, max_length=2000)
+    downtime_hours: float | None = Field(default=None, ge=0.0)
+    cost: float | None = Field(default=None, ge=0.0)

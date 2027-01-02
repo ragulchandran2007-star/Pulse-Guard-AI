@@ -3,9 +3,10 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from backend.core.cache import api_cache
 from backend.db.database import get_db
 from backend.db.models import Technician
-from backend.schemas import TechnicianCreate, TechnicianResponse
+from backend.schemas import TechnicianCreate, TechnicianResponse, TechnicianUpdate
 
 router = APIRouter(prefix="/api/v1/technicians", tags=["Technicians"])
 
@@ -47,3 +48,24 @@ def list_technicians(
         stmt = stmt.where(Technician.is_available.is_(True))
     stmt = stmt.order_by(Technician.id.asc())
     return list(db.scalars(stmt).all())
+
+
+@router.patch("/{technician_id}", response_model=TechnicianResponse)
+def update_technician(
+    technician_id: int,
+    payload: TechnicianUpdate,
+    db: Session = Depends(get_db),
+) -> Technician:
+    """Update a technician's details, shift window, or availability."""
+    tech = db.get(Technician, technician_id)
+    if tech is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Technician with id {technician_id} not found.",
+        )
+    for key, value in payload.model_dump(exclude_unset=True).items():
+        setattr(tech, key, value.strip() if isinstance(value, str) else value)
+    db.commit()
+    db.refresh(tech)
+    api_cache.invalidate("dashboard:")
+    return tech

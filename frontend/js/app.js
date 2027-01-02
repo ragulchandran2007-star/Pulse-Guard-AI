@@ -703,7 +703,7 @@ async function renderMachines() {
                       <td><span class="badge ${m.status === "retired" ? "badge-neutral" : "badge-healthy"}">${escapeHtml(m.status)}</span></td>
                       <td style="white-space:nowrap;">
                         <button class="btn btn-secondary btn-sm" onclick="viewMachineDetails(${m.id})">Details</button>
-                        ${m.status !== "retired" ? `<button class="btn btn-primary btn-sm" onclick="openAddReadingModal(${m.id})">+ Data</button> <button class="btn btn-danger btn-sm" onclick="retireMachine(${m.id})">Retire</button>` : ""}
+                        ${m.status !== "retired" ? `<button class="btn btn-secondary btn-sm" onclick="openEditMachineModal(${m.id})">Edit</button> <button class="btn btn-primary btn-sm" onclick="openAddReadingModal(${m.id})">+ Data</button> <button class="btn btn-danger btn-sm" onclick="retireMachine(${m.id})">Retire</button>` : ""}
                       </td>
                     </tr>`;
         })
@@ -891,6 +891,47 @@ window.openAddReadingModal = (machineId) => {
   }
 };
 
+window.openEditMachineModal = (id) => {
+  const m = state.machinesCache.find((x) => x.id === id);
+  if (!m) return;
+  openModal(
+    `Edit ${m.machine_code}`,
+    `<form id="edit-machine-form" class="form-grid">
+      <div class="form-field"><label class="form-label">Name</label><input class="input" name="name" value="${escapeHtml(m.name)}" required /></div>
+      <div class="form-field"><label class="form-label">Type</label><input class="input" name="machine_type" value="${escapeHtml(m.machine_type)}" required /></div>
+      <div class="form-field"><label class="form-label">Location</label><input class="input" name="location" value="${escapeHtml(m.location)}" required /></div>
+      <div class="form-field"><label class="form-label">Status</label>
+        <select class="select" name="status">
+          ${["active", "maintenance", "inactive", "retired"].map((s) => `<option value="${s}" ${m.status === s ? "selected" : ""}>${s}</option>`).join("")}
+        </select>
+      </div>
+      <div class="form-field full"><label class="form-label">Total Operating Hours</label><input class="input" type="number" step="0.1" min="0" name="total_operating_hours" value="${m.total_operating_hours}" required /></div>
+      <div class="form-field full" style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px">
+        <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </div>
+    </form>`
+  );
+  $("edit-machine-form").onsubmit = async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    try {
+      await API.patch(`/api/v1/machines/${id}`, {
+        name: fd.get("name"),
+        machine_type: fd.get("machine_type"),
+        location: fd.get("location"),
+        status: fd.get("status"),
+        total_operating_hours: Number(fd.get("total_operating_hours")),
+      });
+      closeModal();
+      toast("Machine updated successfully");
+      renderMachines();
+    } catch (err) {
+      toast(err.message, true);
+    }
+  };
+};
+
 window.retireMachine = async (id) => {
   try {
     await API.del(`/api/v1/machines/${id}`);
@@ -923,7 +964,7 @@ async function renderMaintenance() {
       ${records.length === 0
       ? `<div class="empty-state"><strong>No maintenance events logged yet</strong>Click "+ Log Maintenance" to record a repair or inspection.</div>`
       : `<div class="table-wrap"><table>
-              <thead><tr><th>Machine</th><th>Fault Type</th><th>Action Taken</th><th>Technician</th><th>Downtime</th><th>Cost</th><th>Date</th></tr></thead>
+              <thead><tr><th>Machine</th><th>Fault Type</th><th>Action Taken</th><th>Technician</th><th>Downtime</th><th>Cost</th><th>Date</th><th>Actions</th></tr></thead>
               <tbody>
                 ${records
         .map(
@@ -935,6 +976,10 @@ async function renderMaintenance() {
                       <td class="mono">${r.downtime_hours}h</td>
                       <td class="mono">$${r.cost}</td>
                       <td>${fmtDateTime(r.performed_at)}</td>
+                      <td style="white-space:nowrap;">
+                        <button class="btn btn-secondary btn-sm" onclick="editMaintenance(${r.id})">Edit</button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteMaintenance(${r.id})">Delete</button>
+                      </td>
                     </tr>`
         )
         .join("")}
@@ -1039,7 +1084,10 @@ async function renderScheduling() {
                         <div style="font-weight:600">${escapeHtml(t.name)}</div>
                         <div style="font-size:12px;color:var(--text-muted)">${escapeHtml(t.specialty)} · ${escapeHtml(t.shift_window)}</div>
                       </div>
-                      <span class="badge ${t.is_available ? "badge-healthy" : "badge-neutral"}">${t.is_available ? "Available" : "Busy"}</span>
+                      <div style="display:flex;align-items:center;gap:6px;">
+                        <span class="badge ${t.is_available ? "badge-healthy" : "badge-neutral"}">${t.is_available ? "Available" : "Busy"}</span>
+                        <button class="btn btn-secondary btn-sm" onclick="toggleTechAvail(${t.id}, ${!t.is_available})">Toggle</button>
+                      </div>
                     </div>`
         )
         .join("")}
@@ -1105,10 +1153,64 @@ window.completeInspection = async (id) => {
 };
 
 /* ---------- 7. Alerts & Notifications ---------- */
+window.editMaintenance = async (id) => {
+  const list = await API.get("/api/v1/maintenance");
+  const r = list.find((x) => x.id === id);
+  if (!r) return;
+  openModal(
+    `Edit Maintenance Log #${id}`,
+    `<form id="edit-maint-form" class="form-grid">
+      <div class="form-field full"><label class="form-label">Fault Type</label><input class="input" name="fault_type" value="${escapeHtml(r.fault_type)}" required /></div>
+      <div class="form-field full"><label class="form-label">Action Taken</label><textarea class="textarea" name="action_taken" rows="3" required>${escapeHtml(r.action_taken)}</textarea></div>
+      <div class="form-field"><label class="form-label">Downtime (hours)</label><input class="input" type="number" step="0.1" min="0" name="downtime_hours" value="${r.downtime_hours}" required /></div>
+      <div class="form-field"><label class="form-label">Cost ($)</label><input class="input" type="number" step="0.01" min="0" name="cost" value="${r.cost}" required /></div>
+      <div class="form-field full" style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px">
+        <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </div>
+    </form>`
+  );
+  $("edit-maint-form").onsubmit = async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    try {
+      await API.patch(`/api/v1/maintenance/${id}`, {
+        fault_type: fd.get("fault_type"),
+        action_taken: fd.get("action_taken"),
+        downtime_hours: Number(fd.get("downtime_hours")),
+        cost: Number(fd.get("cost")),
+      });
+      closeModal();
+      toast("Maintenance record updated");
+      renderMaintenance();
+    } catch (err) {
+      toast(err.message, true);
+    }
+  };
+};
+
+window.deleteMaintenance = async (id) => {
+  try {
+    await API.del(`/api/v1/maintenance/${id}`);
+    toast("Maintenance record deleted");
+    renderMaintenance();
+  } catch (err) {
+    toast(err.message, true);
+  }
+};
+
+window.toggleTechAvail = async (id, nextState) => {
+  try {
+    await API.patch(`/api/v1/technicians/${id}`, { is_available: nextState });
+    toast(`Technician marked ${nextState ? "Available" : "Busy"}`);
+    renderScheduling();
+  } catch (err) {
+    toast(err.message, true);
+  }
+};
+
 async function renderAlerts() {
-  const query = state.alertFilter === "all"
-    ? "?data_source=physical_iot"
-    : `?status=${state.alertFilter}&data_source=physical_iot`;
+  const query = state.alertFilter === "all" ? "" : `?status=${state.alertFilter}`;
   const alerts = await API.get(`/api/v1/alerts${query}`);
 
   $("page-content").innerHTML = `
@@ -1230,6 +1332,7 @@ async function renderReports() {
 /* ---------- 9. Settings ---------- */
 async function renderSettings() {
   const cfg = await API.get("/api/v1/settings");
+  const u = state.currentUser || { full_name: "", email: "", role: "" };
 
   $("page-content").innerHTML = `
     <section class="grid grid-2">
@@ -1240,14 +1343,42 @@ async function renderSettings() {
           <div class="form-field"><label class="form-label">Critical Probability (0–1)</label><input class="input" type="number" step="0.01" name="critical_prob_threshold" value="${cfg.critical_prob_threshold}" required /></div>
           <div class="form-field"><label class="form-label">Temp Warning Limit (°C)</label><input class="input" type="number" step="0.5" name="temp_warning_c" value="${cfg.temp_warning_c}" required /></div>
           <div class="form-field"><label class="form-label">Vibration Warning (mm/s)</label><input class="input" type="number" step="0.1" name="vibration_warning_mm_s" value="${cfg.vibration_warning_mm_s}" required /></div>
-          <div class="form-field full"><button class="btn btn-primary" type="submit">Save Thresholds</button></div>
+          <div class="form-field full" style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-primary" type="submit">Save Thresholds</button>
+            <button class="btn btn-secondary" type="button" id="reset-thresholds-btn">Reset to Defaults</button>
+          </div>
         </form>
       </div>
 
       <div class="card">
-        <div class="card-header"><h3 class="card-title">Future Physical IoT Integration</h3></div>
+        <div class="card-header"><h3 class="card-title">Profile &amp; Account</h3></div>
+        <form id="profile-form" class="form-grid" style="margin-bottom:16px;">
+          <div class="form-field full"><label class="form-label">Full Name</label><input class="input" name="full_name" value="${escapeHtml(u.full_name)}" required /></div>
+          <div class="form-field"><label class="form-label">Email</label><input class="input" value="${escapeHtml(u.email)}" disabled /></div>
+          <div class="form-field"><label class="form-label">Role</label><input class="input" value="${escapeHtml(u.role)}" disabled /></div>
+          <div class="form-field full"><button class="btn btn-primary btn-sm" type="submit">Update Profile</button></div>
+        </form>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--border-subtle);">
+          <button class="btn btn-secondary btn-sm" id="settings-signout-btn">Sign Out</button>
+          <button class="btn btn-danger btn-sm" id="delete-account-btn">Delete Account</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h3 class="card-title">Data Management &amp; Reset Options</h3></div>
         <p style="font-size:13px;color:var(--text-secondary);margin-top:0">
-          Physical sensors (e.g., ESP32 or Raspberry Pi gateway) use the exact same ingestion door with
+          Populate realistic sample data across Machines, Technicians, Maintenance History, Inspection Scheduling, Alerts &amp; Reports — or safely reset operational logs.
+        </p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-primary btn-sm" id="seed-all-data-btn">Populate Sample Data</button>
+          <button class="btn btn-danger btn-sm" id="reset-demo-data-btn">Reset Operational Data</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h3 class="card-title">Physical IoT Integration</h3></div>
+        <p style="font-size:13px;color:var(--text-secondary);margin-top:0">
+          Physical sensors (e.g., ESP32 or Raspberry Pi gateway) use the exact same ingestion endpoint with
           <code>data_source: "physical_iot"</code> and an optional <code>X-API-Key</code> header configured in <code>.env</code>.
         </p>
         <div style="background:var(--bg-input);border:1px solid var(--border-subtle);border-radius:8px;padding:12px;font-size:12px" class="mono">
@@ -1273,6 +1404,85 @@ async function renderSettings() {
     } catch (err) {
       toast(err.message, true);
     }
+  };
+
+  $("reset-thresholds-btn").onclick = async () => {
+    try {
+      await API.post("/api/v1/settings/reset");
+      toast("Thresholds reset to defaults");
+      renderSettings();
+    } catch (err) {
+      toast(err.message, true);
+    }
+  };
+
+  $("profile-form").onsubmit = async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    try {
+      const updated = await API.patch("/api/v1/auth/me", { full_name: fd.get("full_name") });
+      setSignedInUser(updated);
+      toast("Profile updated");
+    } catch (err) {
+      toast(err.message, true);
+    }
+  };
+
+  $("settings-signout-btn").onclick = () => $("logout-btn").click();
+
+  $("delete-account-btn").onclick = () => {
+    openModal(
+      "Delete Account",
+      `<p style="font-size:13.5px;color:var(--text-secondary);margin-top:0;">
+        Are you sure you want to permanently delete <strong>${escapeHtml(u.email)}</strong>? This action cannot be undone.
+      </p>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">
+        <button class="btn btn-secondary btn-sm" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-danger btn-sm" id="confirm-delete-acct-btn">Confirm Delete</button>
+      </div>`
+    );
+    $("confirm-delete-acct-btn").onclick = async () => {
+      try {
+        await API.del("/api/v1/auth/me");
+        closeModal();
+        API.setToken("");
+        setSignedInUser(null);
+        toast("Account deleted permanently");
+      } catch (err) {
+        toast(err.message, true);
+      }
+    };
+  };
+
+  $("seed-all-data-btn").onclick = async () => {
+    try {
+      const res = await API.post("/api/v1/demo/seed");
+      toast(`Sample data ready (${Object.values(res.added).reduce((a, b) => a + b, 0)} new records)`);
+    } catch (err) {
+      toast(err.message, true);
+    }
+  };
+
+  $("reset-demo-data-btn").onclick = () => {
+    openModal(
+      "Reset Operational Data",
+      `<p style="font-size:13.5px;color:var(--text-secondary);margin-top:0;">
+        This will clear all alerts, schedules, maintenance history, predictions, and sensor readings. Your user account and machines will remain intact.
+      </p>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">
+        <button class="btn btn-secondary btn-sm" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-danger btn-sm" id="confirm-reset-data-btn">Reset Data</button>
+      </div>`
+    );
+    $("confirm-reset-data-btn").onclick = async () => {
+      try {
+        await API.post("/api/v1/demo/reset");
+        closeModal();
+        toast("Operational data reset complete");
+      } catch (err) {
+        toast(err.message, true);
+      }
+    };
   };
 }
 
