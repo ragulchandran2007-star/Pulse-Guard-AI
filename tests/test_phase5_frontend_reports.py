@@ -36,7 +36,7 @@ def client() -> TestClient:
 def test_frontend_index_and_static_assets_served(client: TestClient) -> None:
     index_res = client.get("/")
     assert index_res.status_code == 200
-    assert "PulseGuard" in index_res.text
+    assert "MachinIQ" in index_res.text
 
     for asset in [
         "/static/css/tokens.css",

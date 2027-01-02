@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: workshop-machine-failure-forecaster
+    name: machiniq-predictive-maintenance
     runtime: python
     plan: free
     buildCommand: pip install -r requirements.txt && python -m backend.ml.train

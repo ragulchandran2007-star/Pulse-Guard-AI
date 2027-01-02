@@ -1,4 +1,4 @@
-/* PulseGuard — 9-Page Industrial Monitoring SaaS Frontend */
+/* MachinIQ — 9-Page Industrial Predictive Maintenance SaaS Frontend */
 const state = {
   page: "overview",
   selectedMachineId: null,

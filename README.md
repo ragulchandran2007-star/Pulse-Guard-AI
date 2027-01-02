@@ -1,4 +1,4 @@
-# Workshop Machine Failure Forecaster (PulseGuard AI)
+# MachinIQ — Predictive Maintenance Platform
 
 A real-time predictive maintenance web platform built with **FastAPI**, **PostgreSQL**, **Scikit-learn**, **WebSockets**, **Chart.js**, and a responsive 9-page industrial SaaS interface.
 
