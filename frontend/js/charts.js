@@ -107,4 +107,39 @@ const ChartHelpers = {
     this.instances[canvasId] = chart;
     return chart;
   },
+
+  createDoughnutChart(canvasId, labels, data, colors) {
+    this.destroy(canvasId);
+    const canvas = document.getElementById(canvasId);
+    if (!canvas || typeof Chart === "undefined") return null;
+    const c = this.colors();
+    const chart = new Chart(canvas, {
+      type: "doughnut",
+      data: {
+        labels,
+        datasets: [
+          {
+            data,
+            backgroundColor: colors,
+            borderWidth: 2,
+            borderColor: document.documentElement.getAttribute("data-theme") === "light" ? "#ffffff" : "#0f182a",
+            hoverOffset: 6,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: "68%",
+        plugins: {
+          legend: {
+            position: "bottom",
+            labels: { color: c.text, boxWidth: 12, padding: 14, font: { size: 12 } },
+          },
+        },
+      },
+    });
+    this.instances[canvasId] = chart;
+    return chart;
+  },
 };

@@ -6,7 +6,34 @@ const state = {
   alertFilter: "all",
   simRunning: false,
   machinesCache: [],
+  liveTickerTimer: null,
+  liveTickerPaused: false,
+  liveTickerTemp: 62.4,
+  liveTickerVib: 2.35,
+  liveTickerLoad: 68.0,
+  liveTickerUsingReal: false,
 };
+
+function stopLiveTicker() {
+  if (state.liveTickerTimer) {
+    clearInterval(state.liveTickerTimer);
+    state.liveTickerTimer = null;
+  }
+}
+
+function generateInitialSeries(count = 16, base = 62, spread = 2.6, decimals = 1) {
+  const now = Date.now();
+  const labels = [];
+  const data = [];
+  let val = base;
+  for (let i = count - 1; i >= 0; i--) {
+    const t = new Date(now - i * 2500);
+    labels.push(t.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }));
+    val = Math.max(0.5, val + (Math.random() - 0.48) * spread);
+    data.push(Number(val.toFixed(decimals)));
+  }
+  return { labels, data, last: data[data.length - 1] };
+}
 
 const PAGE_TITLES = {
   overview: "Overview Dashboard",
@@ -110,9 +137,8 @@ async function renderOverview() {
         <div class="hero-eyebrow">Smart Industrial Predictive Maintenance</div>
         <h2 class="hero-title">Predict Machine Failure. <span>Prevent Downtime.</span></h2>
         <p class="hero-copy">
-          Monitoring hourly telemetry across <strong>100 workshop machines (M001–M100)</strong> using the
-          <strong>Microsoft Azure Predictive Maintenance (PdM)</strong> dataset, Random Forest forecasting,
-          and conflict-free technician scheduling.
+          Monitor real-time <span class="mono">physical_iot</span> sensor streams, run live AI4I 2020 Random Forest
+          risk checks, and auto-schedule conflict-free technician inspections from one control room.
         </p>
       </div>
       <div class="hero-actions">
@@ -144,26 +170,51 @@ async function renderOverview() {
       </div>
     </section>
 
-    <section class="grid grid-2">
+    <section class="card" style="padding:12px 18px;">
+      <div class="toolbar" style="margin-bottom:0;">
+        <div class="toolbar-group" style="font-size:12.5px;">
+          <span class="badge badge-healthy" id="ov-stream-badge"><span class="dot dot-pulse"></span> Live Stream Active</span>
+          <span class="badge badge-simulated" id="ov-source-badge">SYNTHETIC PREVIEW</span>
+          <span style="color:var(--text-muted);" id="ov-last-updated">Updating every 2.5s</span>
+        </div>
+        <div class="toolbar-group">
+          <button class="btn btn-secondary btn-sm" id="ov-pause-btn">Pause Feed</button>
+          <a href="#predictions" class="btn btn-secondary btn-sm">Run ML Check</a>
+          <a href="#scheduling" class="btn btn-primary btn-sm">Auto-Schedule</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid grid-3">
       <div class="card">
         <div class="card-header">
           <div>
-            <h3 class="card-title">Live Temperature Stream (°C)</h3>
-            <p class="card-subtitle">Real-time updates via WebSocket</p>
+            <h3 class="card-title">Live Temperature Trend (°C)</h3>
+            <p class="card-subtitle">Warning limit: <span class="mono">75.0°C</span> · Latest: <strong class="mono" id="ov-temp-now">—</strong></p>
           </div>
-          <span class="badge badge-accent">LIVE</span>
+          <span class="badge badge-simulated" id="ov-temp-tag">SIMULATED</span>
         </div>
         <div class="chart-box"><canvas id="overview-temp-chart"></canvas></div>
       </div>
       <div class="card">
         <div class="card-header">
           <div>
-            <h3 class="card-title">Live Vibration Stream (mm/s)</h3>
-            <p class="card-subtitle">Real-time updates via WebSocket</p>
+            <h3 class="card-title">Live Vibration Trend (mm/s)</h3>
+            <p class="card-subtitle">Warning limit: <span class="mono">4.5 mm/s</span> · Latest: <strong class="mono" id="ov-vib-now">—</strong></p>
           </div>
-          <span class="badge badge-accent">LIVE</span>
+          <span class="badge badge-simulated" id="ov-vib-tag">SIMULATED</span>
         </div>
         <div class="chart-box"><canvas id="overview-vib-chart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Fleet Health Distribution</h3>
+            <p class="card-subtitle">${kpis.total_machines} monitored asset(s)</p>
+          </div>
+          <span class="badge badge-accent">ML TIERS</span>
+        </div>
+        <div class="chart-box"><canvas id="overview-health-doughnut"></canvas></div>
       </div>
     </section>
 
@@ -173,16 +224,15 @@ async function renderOverview() {
           <h3 class="card-title">Machine Health Overview</h3>
           <a href="#machines" class="btn btn-secondary btn-sm">Manage</a>
         </div>
-        ${
-          machine_overview.length === 0
-            ? `<div class="empty-state"><strong>No machines registered yet</strong>Add your first workshop machine in Machine Management to begin live monitoring.</div>`
-            : `<div class="table-wrap"><table>
+        ${machine_overview.length === 0
+      ? `<div class="empty-state"><strong>No machines registered yet</strong>Add your first workshop machine in Machine Management to begin live monitoring.</div>`
+      : `<div class="table-wrap"><table>
                 <thead><tr><th>Machine</th><th>Health</th><th>Failure Risk</th><th>Temp</th><th>Vib</th><th>Source</th></tr></thead>
                 <tbody>
                   ${machine_overview
-                    .map((m) => {
-                      const pct = m.failure_probability != null ? Math.round(m.failure_probability * 100) : null;
-                      return `<tr>
+        .map((m) => {
+          const pct = m.failure_probability != null ? Math.round(m.failure_probability * 100) : null;
+          return `<tr>
                         <td><strong>${escapeHtml(m.machine_code)}</strong><div style="font-size:12px;color:var(--text-muted)">${escapeHtml(m.name)}</div></td>
                         <td>${riskBadge(m.risk_level)}</td>
                         <td class="mono">${pct !== null ? `${pct}%` : "—"}</td>
@@ -190,11 +240,11 @@ async function renderOverview() {
                         <td class="mono">${m.vibration_mm_s != null ? `${m.vibration_mm_s}` : "—"}</td>
                         <td>${sourceBadge(m.data_source)}</td>
                       </tr>`;
-                    })
-                    .join("")}
+        })
+        .join("")}
                 </tbody>
               </table></div>`
-        }
+    }
       </div>
 
       <div class="card">
@@ -203,58 +253,121 @@ async function renderOverview() {
           <a href="#alerts" class="btn btn-secondary btn-sm">View All</a>
         </div>
         <div class="feed-list">
-          ${
-            recent_alerts.length === 0 && recent_maintenance.length === 0
-              ? `<div class="empty-state"><strong>All quiet</strong>No recent alerts or maintenance activities logged.</div>`
-              : [
-                  ...recent_alerts.slice(0, 4).map(
-                    (a) => `<div class="feed-item">
+          ${recent_alerts.length === 0 && recent_maintenance.length === 0
+      ? `<div class="empty-state"><strong>All quiet</strong>No recent alerts or maintenance activities logged.</div>`
+      : [
+        ...recent_alerts.slice(0, 4).map(
+          (a) => `<div class="feed-item">
                       <div>
                         <div style="font-weight:600;font-size:13px">${escapeHtml(a.title)}</div>
                         <div style="font-size:11.5px;color:var(--text-muted)">${fmtDateTime(a.created_at)} · ${escapeHtml(a.status)}</div>
                       </div>
                       <span class="badge badge-${escapeHtml(a.severity)}">${escapeHtml(a.severity)}</span>
                     </div>`
-                  ),
-                  ...recent_maintenance.slice(0, 3).map(
-                    (h) => `<div class="feed-item">
+        ),
+        ...recent_maintenance.slice(0, 3).map(
+          (h) => `<div class="feed-item">
                       <div>
                         <div style="font-weight:600;font-size:13px">Maintenance: ${escapeHtml(h.fault_type)}</div>
                         <div style="font-size:11.5px;color:var(--text-muted)">${fmtDateTime(h.performed_at)} · ${h.downtime_hours}h downtime</div>
                       </div>
                       <span class="badge badge-healthy">Logged</span>
                     </div>`
-                  ),
-                ].join("")
-          }
+        ),
+      ].join("")
+    }
         </div>
       </div>
     </section>
     <section class="workflow-strip">
-      <div class="workflow-step"><span class="workflow-num">01</span><div><strong>Collect IoT Data</strong><span>Temperature, vibration, load &amp; hours</span></div></div>
+      <div class="workflow-step"><span class="workflow-num">01</span><div><strong>Collect Telemetry</strong><span>Live IoT &amp; tagged synthetic streams</span></div></div>
       <div class="workflow-step"><span class="workflow-num">02</span><div><strong>ML Risk Analysis</strong><span>Trained Random Forest (Azure PdM)</span></div></div>
       <div class="workflow-step"><span class="workflow-num">03</span><div><strong>Alert &amp; Triage</strong><span>Live WebSocket warning notifications</span></div></div>
       <div class="workflow-step"><span class="workflow-num">04</span><div><strong>Plan Maintenance</strong><span>Conflict-free technician scheduling</span></div></div>
     </section>
   `;
 
-  // Render charts immediately, then hydrate real-time IoT history asynchronously
+  // Seed Overview charts with live-updating synthetic telemetry (auto-switches to real stream when WebSocket data arrives)
+  stopLiveTicker();
+  state.liveTickerUsingReal = false;
   const c = ChartHelpers.colors();
-  ChartHelpers.createLineChart("overview-temp-chart", "Temperature", c.red, [], [], "°C");
-  ChartHelpers.createLineChart("overview-vib-chart", "Vibration", c.blue, [], [], "mm/s");
+  const tempSeed = generateInitialSeries(16, 62.5, 2.8, 1);
+  const vibSeed = generateInitialSeries(16, 2.4, 0.35, 2);
+  state.liveTickerTemp = tempSeed.last;
+  state.liveTickerVib = vibSeed.last;
+
+  ChartHelpers.createLineChart("overview-temp-chart", "Temperature", c.red, tempSeed.labels, tempSeed.data, "°C");
+  ChartHelpers.createLineChart("overview-vib-chart", "Vibration", c.blue, vibSeed.labels, vibSeed.data, "mm/s");
+  if ($("ov-temp-now")) $("ov-temp-now").textContent = `${tempSeed.last}°C`;
+  if ($("ov-vib-now")) $("ov-vib-now").textContent = `${vibSeed.last} mm/s`;
+
+  const hVal = kpis.healthy_machines || 0;
+  const aVal = kpis.attention_machines || 0;
+  const cVal = kpis.critical_machines || 0;
+  ChartHelpers.createDoughnutChart(
+    "overview-health-doughnut",
+    ["Healthy", "Attention", "Critical"],
+    hVal + aVal + cVal > 0 ? [hVal, aVal, cVal] : [1, 0, 0],
+    [c.green, c.amber, c.red]
+  );
+
+  // If real DB readings exist for the first machine, hydrate them immediately
   if (machine_overview.length > 0) {
-    API.get(`/api/v1/machines/${machine_overview[0].id}/readings?limit=20`)
+    API.get(`/api/v1/machines/${machine_overview[0].id}/readings?limit=16`)
       .then((readings) => {
-        if (state.page !== "overview") return;
+        if (state.page !== "overview" || !readings || readings.length === 0) return;
         readings.reverse();
         const labels = readings.map((r) => fmtTime(r.recorded_at));
         const temps = readings.map((r) => r.temperature_c);
         const vibs = readings.map((r) => r.vibration_mm_s);
+        const lastSrc = readings[readings.length - 1].data_source;
+        state.liveTickerUsingReal = lastSrc === "physical_iot";
         ChartHelpers.createLineChart("overview-temp-chart", "Temperature", c.red, labels, temps, "°C");
         ChartHelpers.createLineChart("overview-vib-chart", "Vibration", c.blue, labels, vibs, "mm/s");
+        if ($("ov-temp-now")) $("ov-temp-now").textContent = `${temps[temps.length - 1]}°C`;
+        if ($("ov-vib-now")) $("ov-vib-now").textContent = `${vibs[vibs.length - 1]} mm/s`;
+        const srcText = lastSrc === "physical_iot" ? "LIVE IOT" : "SIMULATED";
+        const srcClass = lastSrc === "physical_iot" ? "badge badge-physical_iot" : "badge badge-simulated";
+        if ($("ov-source-badge")) { $("ov-source-badge").textContent = srcText; $("ov-source-badge").className = srcClass; }
+        if ($("ov-temp-tag")) { $("ov-temp-tag").textContent = srcText; $("ov-temp-tag").className = srcClass; }
+        if ($("ov-vib-tag")) { $("ov-vib-tag").textContent = srcText; $("ov-vib-tag").className = srcClass; }
       })
       .catch(() => {});
   }
+
+  // Pause / Resume live synthetic feed button
+  const pauseBtn = $("ov-pause-btn");
+  if (pauseBtn) {
+    pauseBtn.textContent = state.liveTickerPaused ? "Resume Feed" : "Pause Feed";
+    pauseBtn.onclick = () => {
+      state.liveTickerPaused = !state.liveTickerPaused;
+      pauseBtn.textContent = state.liveTickerPaused ? "Resume Feed" : "Pause Feed";
+      const sb = $("ov-stream-badge");
+      if (sb) {
+        sb.className = state.liveTickerPaused ? "badge badge-attention" : "badge badge-healthy";
+        sb.innerHTML = state.liveTickerPaused
+          ? `<span class="dot"></span> Feed Paused`
+          : `<span class="dot dot-pulse"></span> Live Stream Active`;
+      }
+    };
+  }
+
+  // Live synthetic ticker (clearly labeled SIMULATED; yields automatically if physical_iot arrives)
+  state.liveTickerTimer = setInterval(() => {
+    if (state.page !== "overview" || state.liveTickerPaused || state.liveTickerUsingReal) return;
+    state.liveTickerTemp = Number(
+      Math.max(48, Math.min(92, state.liveTickerTemp + (Math.random() - 0.48) * 2.4)).toFixed(1)
+    );
+    state.liveTickerVib = Number(
+      Math.max(0.8, Math.min(7.8, state.liveTickerVib + (Math.random() - 0.49) * 0.34)).toFixed(2)
+    );
+    const label = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    ChartHelpers.pushPoint("overview-temp-chart", label, state.liveTickerTemp, 20);
+    ChartHelpers.pushPoint("overview-vib-chart", label, state.liveTickerVib, 20);
+    if ($("ov-temp-now")) $("ov-temp-now").textContent = `${state.liveTickerTemp}°C`;
+    if ($("ov-vib-now")) $("ov-vib-now").textContent = `${state.liveTickerVib} mm/s`;
+    if ($("ov-last-updated")) $("ov-last-updated").textContent = `Last update: ${label}`;
+  }, 2500);
 }
 
 /* ---------- 2. Live Machine Monitoring ---------- */
@@ -415,17 +528,16 @@ async function renderPredictions() {
             <p class="card-subtitle">Computed directly by trained Scikit-learn Pipeline.predict_proba()</p>
           </div>
         </div>
-        ${
-          preds.length === 0
-            ? `<div class="empty-state"><strong>No predictions yet</strong>Start the simulator or ingest sensor readings to generate real ML predictions.</div>`
-            : `<div class="table-wrap"><table>
+        ${preds.length === 0
+      ? `<div class="empty-state"><strong>No predictions yet</strong>Start the simulator or ingest sensor readings to generate real ML predictions.</div>`
+      : `<div class="table-wrap"><table>
                 <thead><tr><th>Machine</th><th>Risk Probability</th><th>Level</th><th>Predicted Factor</th><th>Source</th><th>Action</th></tr></thead>
                 <tbody>
                   ${preds
-                    .map((p) => {
-                      const pct = Math.round(p.failure_probability * 100);
-                      const m = mMap[p.machine_id];
-                      return `<tr>
+        .map((p) => {
+          const pct = Math.round(p.failure_probability * 100);
+          const m = mMap[p.machine_id];
+          return `<tr>
                         <td><strong>${escapeHtml(m ? m.machine_code : `#${p.machine_id}`)}</strong></td>
                         <td>
                           <div class="prob-bar-wrap">
@@ -438,24 +550,23 @@ async function renderPredictions() {
                         <td>${sourceBadge(p.data_source)}</td>
                         <td><button class="btn btn-secondary btn-sm" onclick="runPredNow(${p.machine_id})">Re-run</button></td>
                       </tr>`;
-                    })
-                    .join("")}
+        })
+        .join("")}
                 </tbody>
               </table></div>`
-        }
+    }
       </div>
 
       <div class="card">
         <div class="card-header">
           <div>
-            <h3 class="card-title">Model Evaluation (Microsoft Azure PdM)</h3>
+            <h3 class="card-title">Model Evaluation (AI4I 2020 Benchmark)</h3>
             <p class="card-subtitle">${metrics ? escapeHtml(metrics.validation_strategy) : "Model metrics unavailable"}</p>
           </div>
           ${metrics ? `<span class="badge badge-accent">${escapeHtml(metrics.model_version)}</span>` : ""}
         </div>
-        ${
-          selectedModel
-            ? `<div class="grid grid-2" style="gap:10px;margin-bottom:14px">
+        ${selectedModel
+      ? `<div class="grid grid-2" style="gap:10px;margin-bottom:14px">
                 <div class="cm-cell"><span style="font-size:11px;color:var(--text-muted)">RECALL</span><span class="mono" style="color:var(--healthy)">${(selectedModel.recall * 100).toFixed(1)}%</span></div>
                 <div class="cm-cell"><span style="font-size:11px;color:var(--text-muted)">PRECISION</span><span class="mono">${(selectedModel.precision * 100).toFixed(1)}%</span></div>
                 <div class="cm-cell"><span style="font-size:11px;color:var(--text-muted)">ROC-AUC</span><span class="mono" style="color:var(--accent)">${selectedModel.roc_auc}</span></div>
@@ -471,8 +582,8 @@ async function renderPredictions() {
               <div style="margin-top:12px;font-size:11.5px;color:var(--text-muted)">
                 <strong>Training Source:</strong> <code>${escapeHtml(metrics.training_data_source)}</code> (separate from live simulator/IoT streams).
               </div>`
-            : `<div class="empty-state"><strong>Metrics not loaded</strong>Run <code>python -m backend.ml.train</code> to generate real metrics.</div>`
-        }
+      : `<div class="empty-state"><strong>Metrics not loaded</strong>Run <code>python -m backend.ml.train</code> to generate real metrics.</div>`
+    }
       </div>
     </section>
   `;
@@ -533,15 +644,14 @@ async function renderMachines() {
         </div>
         <button class="btn btn-primary btn-sm" id="add-machine-btn">+ Add Machine</button>
       </div>
-      ${
-        machines.length === 0
-          ? `<div class="empty-state"><strong>No machines found</strong>Click "+ Add Machine" to register a workshop asset.</div>`
-          : `<div class="table-wrap"><table>
+      ${machines.length === 0
+      ? `<div class="empty-state"><strong>No machines found</strong>Click "+ Add Machine" to register a workshop asset.</div>`
+      : `<div class="table-wrap"><table>
               <thead><tr><th>Code</th><th>Name</th><th>Type</th><th>Location</th><th>Hours</th><th>Since Maint.</th><th>Status</th><th>Action</th></tr></thead>
               <tbody>
                 ${machines
-                  .map(
-                    (m) => `<tr>
+        .map(
+          (m) => `<tr>
                       <td class="mono"><strong>${escapeHtml(m.machine_code)}</strong></td>
                       <td>${escapeHtml(m.name)}</td>
                       <td>${escapeHtml(m.machine_type)}</td>
@@ -551,11 +661,11 @@ async function renderMachines() {
                       <td><span class="badge ${m.status === "retired" ? "badge-neutral" : "badge-healthy"}">${escapeHtml(m.status)}</span></td>
                       <td>${m.status !== "retired" ? `<button class="btn btn-danger btn-sm" onclick="retireMachine(${m.id})">Retire</button>` : "—"}</td>
                     </tr>`
-                  )
-                  .join("")}
+        )
+        .join("")}
               </tbody>
             </table></div>`
-      }
+    }
     </div>
   `;
 
@@ -633,15 +743,14 @@ async function renderMaintenance() {
         </div>
         <button class="btn btn-primary btn-sm" id="add-maint-btn">+ Log Maintenance</button>
       </div>
-      ${
-        records.length === 0
-          ? `<div class="empty-state"><strong>No maintenance events logged yet</strong>Click "+ Log Maintenance" to record a repair or inspection.</div>`
-          : `<div class="table-wrap"><table>
+      ${records.length === 0
+      ? `<div class="empty-state"><strong>No maintenance events logged yet</strong>Click "+ Log Maintenance" to record a repair or inspection.</div>`
+      : `<div class="table-wrap"><table>
               <thead><tr><th>Machine</th><th>Fault Type</th><th>Action Taken</th><th>Technician</th><th>Downtime</th><th>Cost</th><th>Date</th></tr></thead>
               <tbody>
                 ${records
-                  .map(
-                    (r) => `<tr>
+        .map(
+          (r) => `<tr>
                       <td class="mono"><strong>${escapeHtml(mMap[r.machine_id] || `#${r.machine_id}`)}</strong></td>
                       <td>${escapeHtml(r.fault_type)}</td>
                       <td>${escapeHtml(r.action_taken)}</td>
@@ -650,11 +759,11 @@ async function renderMaintenance() {
                       <td class="mono">$${r.cost}</td>
                       <td>${fmtDateTime(r.performed_at)}</td>
                     </tr>`
-                  )
-                  .join("")}
+        )
+        .join("")}
               </tbody>
             </table></div>`
-      }
+    }
     </div>
   `;
 
@@ -716,15 +825,14 @@ async function renderScheduling() {
           </div>
           <button class="btn btn-primary btn-sm" id="auto-sched-btn">Auto-Schedule At-Risk</button>
         </div>
-        ${
-          schedules.length === 0
-            ? `<div class="empty-state"><strong>No inspections scheduled</strong>Click "Auto-Schedule At-Risk" to assign available technicians to high-risk machines.</div>`
-            : `<div class="table-wrap"><table>
+        ${schedules.length === 0
+      ? `<div class="empty-state"><strong>No inspections scheduled</strong>Click "Auto-Schedule At-Risk" to assign available technicians to high-risk machines.</div>`
+      : `<div class="table-wrap"><table>
                 <thead><tr><th>Machine</th><th>Technician</th><th>Priority</th><th>Window</th><th>Status</th><th>Action</th></tr></thead>
                 <tbody>
                   ${schedules
-                    .map(
-                      (s) => `<tr>
+        .map(
+          (s) => `<tr>
                         <td class="mono"><strong>${escapeHtml(mMap[s.machine_id] || `#${s.machine_id}`)}</strong></td>
                         <td>${escapeHtml(tMap[s.technician_id] || `#${s.technician_id}`)}</td>
                         <td><span class="badge badge-${s.priority === "critical" ? "critical" : "attention"}">${escapeHtml(s.priority)}</span></td>
@@ -732,11 +840,11 @@ async function renderScheduling() {
                         <td><span class="badge ${s.status === "completed" ? "badge-healthy" : "badge-accent"}">${escapeHtml(s.status)}</span></td>
                         <td>${s.status === "scheduled" ? `<button class="btn btn-secondary btn-sm" onclick="completeInspection(${s.id})">Complete</button>` : "—"}</td>
                       </tr>`
-                    )
-                    .join("")}
+        )
+        .join("")}
                 </tbody>
               </table></div>`
-        }
+    }
       </div>
 
       <div class="card">
@@ -744,23 +852,22 @@ async function renderScheduling() {
           <h3 class="card-title">Technician Roster</h3>
           <button class="btn btn-secondary btn-sm" id="add-tech-btn">+ Add Technician</button>
         </div>
-        ${
-          technicians.length === 0
-            ? `<div class="empty-state"><strong>No technicians yet</strong>Add technicians to enable intelligent auto-scheduling.</div>`
-            : `<div class="feed-list">
+        ${technicians.length === 0
+      ? `<div class="empty-state"><strong>No technicians yet</strong>Add technicians to enable intelligent auto-scheduling.</div>`
+      : `<div class="feed-list">
                 ${technicians
-                  .map(
-                    (t) => `<div class="feed-item">
+        .map(
+          (t) => `<div class="feed-item">
                       <div>
                         <div style="font-weight:600">${escapeHtml(t.name)}</div>
                         <div style="font-size:12px;color:var(--text-muted)">${escapeHtml(t.specialty)} · ${escapeHtml(t.shift_window)}</div>
                       </div>
                       <span class="badge ${t.is_available ? "badge-healthy" : "badge-neutral"}">${t.is_available ? "Available" : "Busy"}</span>
                     </div>`
-                  )
-                  .join("")}
+        )
+        .join("")}
               </div>`
-        }
+    }
       </div>
     </section>
   `;
@@ -832,22 +939,21 @@ async function renderAlerts() {
       <div class="toolbar">
         <div class="toolbar-group">
           ${["all", "open", "acknowledged", "resolved"]
-            .map(
-              (f) =>
-                `<button class="btn ${state.alertFilter === f ? "btn-primary" : "btn-secondary"} btn-sm" onclick="setAlertFilter('${f}')">${f[0].toUpperCase() + f.slice(1)}</button>`
-            )
-            .join("")}
+      .map(
+        (f) =>
+          `<button class="btn ${state.alertFilter === f ? "btn-primary" : "btn-secondary"} btn-sm" onclick="setAlertFilter('${f}')">${f[0].toUpperCase() + f.slice(1)}</button>`
+      )
+      .join("")}
         </div>
       </div>
-      ${
-        alerts.length === 0
-          ? `<div class="empty-state"><strong>No alerts in this view</strong>Everything looks clear right now.</div>`
-          : `<div class="table-wrap"><table>
+      ${alerts.length === 0
+      ? `<div class="empty-state"><strong>No alerts in this view</strong>Everything looks clear right now.</div>`
+      : `<div class="table-wrap"><table>
               <thead><tr><th>Severity</th><th>Alert</th><th>Source</th><th>Status</th><th>Time</th><th>Actions</th></tr></thead>
               <tbody>
                 ${alerts
-                  .map(
-                    (a) => `<tr>
+        .map(
+          (a) => `<tr>
                       <td><span class="badge badge-${escapeHtml(a.severity)}">${escapeHtml(a.severity)}</span></td>
                       <td><strong>${escapeHtml(a.title)}</strong><div style="font-size:12px;color:var(--text-muted)">${escapeHtml(a.message)}</div></td>
                       <td>${sourceBadge(a.data_source)}</td>
@@ -858,11 +964,11 @@ async function renderAlerts() {
                         ${a.status !== "resolved" ? `<button class="btn btn-primary btn-sm" onclick="resolveAlert(${a.id})">Resolve</button>` : "—"}
                       </td>
                     </tr>`
-                  )
-                  .join("")}
+        )
+        .join("")}
               </tbody>
             </table></div>`
-      }
+    }
     </div>
   `;
 }
@@ -1014,6 +1120,7 @@ async function navigate(page) {
     el.classList.toggle("active", el.dataset.page === page);
   });
   $("sidebar").classList.remove("open");
+  stopLiveTicker();
   ChartHelpers.destroyAll();
   setLoading();
   try {
@@ -1038,8 +1145,17 @@ function handleLiveEvent(msg) {
     const d = msg.data;
     const label = fmtTime(d.recorded_at);
     if (state.page === "overview") {
-      ChartHelpers.pushPoint("overview-temp-chart", label, d.temperature_c);
-      ChartHelpers.pushPoint("overview-vib-chart", label, d.vibration_mm_s);
+      if (d.data_source === "physical_iot") {
+        state.liveTickerUsingReal = true;
+        if ($("ov-source-badge")) { $("ov-source-badge").textContent = "LIVE IOT"; $("ov-source-badge").className = "badge badge-physical_iot"; }
+        if ($("ov-temp-tag")) { $("ov-temp-tag").textContent = "LIVE IOT"; $("ov-temp-tag").className = "badge badge-physical_iot"; }
+        if ($("ov-vib-tag")) { $("ov-vib-tag").textContent = "LIVE IOT"; $("ov-vib-tag").className = "badge badge-physical_iot"; }
+      }
+      ChartHelpers.pushPoint("overview-temp-chart", label, d.temperature_c, 20);
+      ChartHelpers.pushPoint("overview-vib-chart", label, d.vibration_mm_s, 20);
+      if ($("ov-temp-now")) $("ov-temp-now").textContent = `${d.temperature_c}°C`;
+      if ($("ov-vib-now")) $("ov-vib-now").textContent = `${d.vibration_mm_s} mm/s`;
+      if ($("ov-last-updated")) $("ov-last-updated").textContent = `Last update: ${label}`;
     } else if (state.page === "monitoring" && d.machine_id === state.selectedMachineId) {
       if ($("mon-temp-val")) $("mon-temp-val").textContent = `${d.temperature_c}°C`;
       if ($("mon-vib-val")) $("mon-vib-val").textContent = `${d.vibration_mm_s}`;
@@ -1123,7 +1239,7 @@ function bindLandingUI() {
       if ($("lp-roc")) $("lp-roc").textContent = sel.roc_auc;
       if ($("lp-recall")) $("lp-recall").textContent = `${(sel.recall * 100).toFixed(1)}%`;
     })
-    .catch(() => {});
+    .catch(() => { });
 
   // Load real KPI counts into the navy Machine Health Dashboard band
   API.get("/api/v1/dashboard/summary")
@@ -1136,7 +1252,7 @@ function bindLandingUI() {
       if ($("band-kpi-attention")) $("band-kpi-attention").textContent = pad(k.attention_machines);
       if ($("band-kpi-critical")) $("band-kpi-critical").textContent = pad(k.critical_machines);
     })
-    .catch(() => {});
+    .catch(() => { });
 
   // Wire Landing Interactive Live ML Check
   const lpForm = $("lp-test-form");
@@ -1160,15 +1276,15 @@ function bindLandingUI() {
         ring.style.setProperty("--pct", pct);
         ring.style.setProperty("--ring-color", color);
         $("lp-risk-score").textContent = `${pct}%`;
-        $("lp-risk-score").style.color = color;
+        $("lp-risk-score").style.color = "#0f172a";
         $("lp-test-machine").textContent = res.machine_label;
         $("lp-risk-badge").innerHTML = riskBadge(res.risk_level);
         $("lp-risk-msg").textContent = res.recommendation;
         $("lp-risk-factor").textContent = res.predicted_fault_type;
         $("lp-test-ver").textContent = res.model_version;
-        if ($("lp-meta-temp")) $("lp-meta-temp").textContent = `${temp} V`;
-        if ($("lp-meta-vib")) $("lp-meta-vib").textContent = `${vib}`;
-        if ($("lp-meta-load")) $("lp-meta-load").textContent = `${load}`;
+        if ($("lp-meta-temp")) $("lp-meta-temp").textContent = `${temp} °C`;
+        if ($("lp-meta-vib")) $("lp-meta-vib").textContent = `${vib} mm/s`;
+        if ($("lp-meta-load")) $("lp-meta-load").textContent = `${load} %`;
       } catch (err) {
         toast(err.message, true);
       }
