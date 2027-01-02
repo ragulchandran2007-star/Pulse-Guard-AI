@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import desc, func, select
 from sqlalchemy.orm import Session
 
+from backend.core.cache import api_cache
 from backend.core.config import settings
 from backend.db.database import get_db
 from backend.db.models import (
@@ -21,6 +22,12 @@ router = APIRouter(prefix="/api/v1/dashboard", tags=["Dashboard"])
 @router.get("/summary")
 def get_dashboard_summary(db: Session = Depends(get_db)) -> dict[str, Any]:
     """Return aggregated KPIs, health overview, recent alerts, and maintenance activity."""
+    bind_id = id(db.get_bind())
+    cache_key = f"dashboard:summary:{bind_id}"
+    cached = api_cache.get(cache_key)
+    if cached is not None:
+        return cached
+
     machines = list(
         db.scalars(select(Machine).where(Machine.status != "retired").order_by(Machine.id.asc())).all()
     )
@@ -133,7 +140,7 @@ def get_dashboard_summary(db: Session = Depends(get_db)) -> dict[str, Any]:
         or 0
     )
 
-    return {
+    result = {
         "kpis": {
             "total_machines": len(machines),
             "healthy_machines": healthy_count,
@@ -146,3 +153,5 @@ def get_dashboard_summary(db: Session = Depends(get_db)) -> dict[str, Any]:
         "recent_alerts": recent_alerts,
         "recent_maintenance": recent_maintenance,
     }
+    api_cache.set(cache_key, result, ttl_seconds=15.0)
+    return result

@@ -1,15 +1,36 @@
-/* Thin REST + cloud-ready WebSocket client */
+/* Thin REST + fast client GET cache + cloud-ready WebSocket client */
 const API = {
+  _cache: new Map(),
+  _cacheTtlMs: 15000,
+
   getToken() {
     return localStorage.getItem("pg_token") || "";
   },
 
   setToken(token) {
+    this._cache.clear();
     if (token) localStorage.setItem("pg_token", token);
     else localStorage.removeItem("pg_token");
   },
 
+  clearCache() {
+    this._cache.clear();
+  },
+
   async request(path, options = {}) {
+    const method = (options.method || "GET").toUpperCase();
+    const isCacheableGet = method === "GET" && !path.startsWith("/api/v1/auth/") && !path.startsWith("/api/v1/simulator/");
+
+    if (isCacheableGet) {
+      const hit = this._cache.get(path);
+      if (hit && Date.now() < hit.expiresAt) {
+        return hit.data;
+      }
+    } else if (method !== "GET") {
+      // Any write invalidates cached GET responses so UI stays accurate
+      this._cache.clear();
+    }
+
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 20000);
     const token = this.getToken();
@@ -41,7 +62,11 @@ const API = {
       } catch (_) {}
       throw new Error(detail);
     }
-    return res.json();
+    const data = await res.json();
+    if (isCacheableGet) {
+      this._cache.set(path, { data, expiresAt: Date.now() + this._cacheTtlMs });
+    }
+    return data;
   },
 
   get(path) {

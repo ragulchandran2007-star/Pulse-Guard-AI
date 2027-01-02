@@ -3,6 +3,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from backend.core.cache import api_cache
 from backend.db.database import get_db
 from backend.db.models import Machine
 from backend.schemas import MachineCreate, MachineResponse, MachineUpdate
@@ -31,6 +32,7 @@ def create_machine(payload: MachineCreate, db: Session = Depends(get_db)) -> Mac
             detail=f"Machine with code '{machine.machine_code}' already exists.",
         )
     db.refresh(machine)
+    api_cache.invalidate("dashboard:")
     return machine
 
 
@@ -98,6 +100,7 @@ def update_machine(
 
     db.commit()
     db.refresh(machine)
+    api_cache.invalidate("dashboard:")
     return machine
 
 
@@ -115,4 +118,5 @@ def retire_machine(machine_id: int, db: Session = Depends(get_db)) -> Machine:
     machine.is_active = False
     db.commit()
     db.refresh(machine)
+    api_cache.invalidate("dashboard:")
     return machine

@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 from sqlalchemy import desc, func, select
 from sqlalchemy.orm import Session
 
+from backend.core.cache import api_cache
 from backend.core.config import settings
 from backend.db.database import get_db
 from backend.db.models import Machine, SensorReading
@@ -72,6 +73,7 @@ async def ingest_sensor_reading(
 
     db.commit()
     db.refresh(reading)
+    api_cache.invalidate("dashboard:")
 
     # Broadcast live update to all connected WebSocket dashboard clients
     await ws_manager.broadcast_json(

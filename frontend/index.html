@@ -7,7 +7,9 @@
   <title>PulseGuard — Workshop Machine Failure Forecaster</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap"
+    rel="stylesheet" />
   <link rel="stylesheet" href="/static/css/tokens.css?v=9" />
   <link rel="stylesheet" href="/static/css/layout.css?v=9" />
   <link rel="stylesheet" href="/static/css/components.css?v=9" />
@@ -60,12 +62,18 @@
             <strong style="font-size:14px;">Verified Model Snapshot</strong>
             <span class="badge badge-healthy"><span class="dot dot-pulse"></span> Online</span>
           </div>
-          <div class="spec-row"><span style="color:var(--text-secondary)">Dataset Source</span><span class="mono">Azure PdM (M001–M100)</span></div>
-          <div class="spec-row"><span style="color:var(--text-secondary)">Selected Model</span><span class="mono">Random Forest</span></div>
-          <div class="spec-row"><span style="color:var(--text-secondary)">ROC-AUC (Hold-out)</span><span class="mono" id="lp-roc">—</span></div>
-          <div class="spec-row"><span style="color:var(--text-secondary)">Recall (Failures Caught)</span><span class="mono" id="lp-recall">—</span></div>
-          <div class="spec-row"><span style="color:var(--text-secondary)">Data Streams</span><span class="badge badge-simulated">IoT + Synthetic</span></div>
-          <div class="spec-row"><span style="color:var(--text-secondary)">Validation Method</span><span class="mono">Chronological 80/20</span></div>
+          <div class="spec-row"><span style="color:var(--text-secondary)">Dataset Source</span><span class="mono">Azure
+              PdM (M001–M100)</span></div>
+          <div class="spec-row"><span style="color:var(--text-secondary)">Selected Model</span><span class="mono">Random
+              Forest</span></div>
+          <div class="spec-row"><span style="color:var(--text-secondary)">ROC-AUC (Hold-out)</span><span class="mono"
+              id="lp-roc">—</span></div>
+          <div class="spec-row"><span style="color:var(--text-secondary)">Recall (Failures Caught)</span><span
+              class="mono" id="lp-recall">—</span></div>
+          <div class="spec-row"><span style="color:var(--text-secondary)">Data Streams</span><span
+              class="badge badge-simulated">IoT + Synthetic</span></div>
+          <div class="spec-row"><span style="color:var(--text-secondary)">Validation Method</span><span
+              class="mono">Chronological 80/20</span></div>
         </aside>
       </section>
 
@@ -141,7 +149,8 @@
         <div class="landing-section-head">
           <div class="hero-eyebrow">AI-Driven Predictive Maintenance Pillars</div>
           <h2>From Signal Capture to Preventive Action</h2>
-          <p>Original architecture covering the four practical stages of modern industrial reliability workflows — combining labeled benchmark training, reproducible synthetic tests, and live IoT streams.</p>
+          <p>Original architecture covering the four practical stages of modern industrial reliability workflows —
+            combining labeled benchmark training, reproducible synthetic tests, and live IoT streams.</p>
         </div>
         <div class="workflow-strip">
           <div class="workflow-step">
@@ -155,7 +164,8 @@
             <span class="workflow-num">02</span>
             <div>
               <strong>Anomaly Detection</strong>
-              <span>Multi-variable drift detection using trained ML pipelines rather than rigid single-value limits.</span>
+              <span>Multi-variable drift detection using trained ML pipelines rather than rigid single-value
+                limits.</span>
             </div>
           </div>
           <div class="workflow-step">
@@ -169,7 +179,8 @@
             <span class="workflow-num">04</span>
             <div>
               <strong>Prognostic Guidance</strong>
-              <span>Maps failure probability to action tiers (Healthy, Attention, Critical) and schedules inspections.</span>
+              <span>Maps failure probability to action tiers (Healthy, Attention, Critical) and schedules
+                inspections.</span>
             </div>
           </div>
         </div>
@@ -550,9 +561,9 @@
   <!-- Toasts -->
   <div class="toast-container" id="toast-container"></div>
 
-  <script src="/static/js/api.js?v=9"></script>
-  <script src="/static/js/charts.js?v=9"></script>
-  <script src="/static/js/app.js?v=9"></script>
+  <script src="/static/js/api.js?v=10"></script>
+  <script src="/static/js/charts.js?v=10"></script>
+  <script src="/static/js/app.js?v=10"></script>
 </body>
 
 </html>
