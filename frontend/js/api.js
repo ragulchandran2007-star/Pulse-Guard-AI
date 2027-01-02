@@ -8,9 +8,12 @@ const API = {
   },
 
   setToken(token) {
-    this._cache.clear();
-    if (token) localStorage.setItem("pg_token", token);
-    else localStorage.removeItem("pg_token");
+    if (token) {
+      localStorage.setItem("pg_token", token);
+    } else {
+      this._cache.clear();
+      localStorage.removeItem("pg_token");
+    }
   },
 
   clearCache() {
@@ -26,8 +29,9 @@ const API = {
       if (hit && Date.now() < hit.expiresAt) {
         return hit.data;
       }
-    } else if (method !== "GET") {
-      // Any write invalidates cached GET responses so UI stays accurate
+    } else if (method !== "GET" && !path.startsWith("/api/v1/auth/")) {
+      // Any data write invalidates cached GET responses so UI stays accurate;
+      // login/register keep pre-warmed read caches intact for instant dashboard entry!
       this._cache.clear();
     }
 

@@ -1326,6 +1326,12 @@ function bindAuthUI(onAuthenticated) {
   loginForm.onsubmit = async (e) => {
     e.preventDefault();
     showAuthError("");
+    const submitBtn = loginForm.querySelector('button[type="submit"]');
+    const origText = submitBtn ? submitBtn.textContent : "";
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Signing in...";
+    }
     const fd = new FormData(loginForm);
     try {
       const res = await API.post("/api/v1/auth/login", {
@@ -1336,8 +1342,19 @@ function bindAuthUI(onAuthenticated) {
       setSignedInUser(res.user);
       toast(`Welcome back, ${res.user.full_name}`);
       onAuthenticated();
+      // Background prefetch other common tabs so clicks feel instant
+      Promise.allSettled([
+        API.get("/api/v1/machines"),
+        API.get("/api/v1/predictions/latest"),
+        API.get("/api/v1/alerts?data_source=physical_iot"),
+      ]);
     } catch (err) {
       showAuthError(err.message);
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = origText;
+      }
     }
   };
 
@@ -1401,7 +1418,7 @@ async function init() {
         state.simRunning = s.running;
         simBtn.textContent = s.running ? "Stop Simulator" : "Start Simulator";
         simBtn.className = s.running ? "btn btn-danger btn-sm" : "btn btn-secondary btn-sm";
-      } catch (_) {}
+      } catch (_) { }
     };
     simBtn.onclick = async () => {
       try {
