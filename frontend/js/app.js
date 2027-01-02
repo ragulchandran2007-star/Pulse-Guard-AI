@@ -1579,7 +1579,7 @@ function setSignedInUser(user) {
     landing.classList.add("hidden");
     appShell.style.display = "flex";
     badge.style.display = "inline-flex";
-    badge.textContent = `${user.full_name} (${user.role})`;
+    badge.textContent = user.full_name;
     logoutBtn.style.display = "inline-flex";
   } else {
     appShell.style.display = "none";
@@ -1611,6 +1611,12 @@ function bindLandingUI() {
   if ($("lp-start-btn")) $("lp-start-btn").onclick = openReg;
   if ($("lp-cta-btn")) $("lp-cta-btn").onclick = openLogin;
   if ($("auth-close-btn")) $("auth-close-btn").onclick = closeAuthModal;
+  if ($("auth-back-btn")) $("auth-back-btn").onclick = closeAuthModal;
+  if ($("auth-overlay")) {
+    $("auth-overlay").onclick = (e) => {
+      if (e.target === $("auth-overlay")) closeAuthModal();
+    };
+  }
   if ($("back-to-landing-btn")) {
     $("back-to-landing-btn").onclick = () => {
       $("app-shell").style.display = "none";

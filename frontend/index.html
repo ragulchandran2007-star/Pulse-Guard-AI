@@ -10,9 +10,9 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="/static/css/tokens.css?v=15" />
-  <link rel="stylesheet" href="/static/css/layout.css?v=15" />
-  <link rel="stylesheet" href="/static/css/components.css?v=15" />
+  <link rel="stylesheet" href="/static/css/tokens.css?v=16" />
+  <link rel="stylesheet" href="/static/css/layout.css?v=16" />
+  <link rel="stylesheet" href="/static/css/components.css?v=16" />
   <script>
     // Apply saved theme immediately before first paint to prevent theme flash on refresh
     (function () {
@@ -468,8 +468,6 @@
           <h1 class="page-title" id="page-title">Overview Dashboard</h1>
         </div>
         <div class="topbar-right">
-          <span class="badge badge-simulated"><span class="dot"></span> HYBRID: IOT + SYNTHETIC</span>
-          <button class="btn btn-secondary btn-sm" id="sim-toggle-btn">Start Simulator</button>
           <span class="badge badge-neutral" id="ws-status">
             <span class="dot"></span> Connecting...
           </span>
@@ -551,6 +549,10 @@
         </div>
         <button type="submit" class="btn btn-primary" style="width:100%;margin-top:6px;">Create Account</button>
       </form>
+
+      <button type="button" class="btn btn-secondary" id="auth-back-btn" style="width:100%;margin-top:12px;">
+        ← Back
+      </button>
     </div>
   </div>
 
@@ -568,9 +570,9 @@
   <!-- Toasts -->
   <div class="toast-container" id="toast-container"></div>
 
-  <script src="/static/js/api.js?v=15"></script>
-  <script src="/static/js/charts.js?v=15"></script>
-  <script src="/static/js/app.js?v=15"></script>
+  <script src="/static/js/api.js?v=16"></script>
+  <script src="/static/js/charts.js?v=16"></script>
+  <script src="/static/js/app.js?v=16"></script>
 </body>
 
 </html>
