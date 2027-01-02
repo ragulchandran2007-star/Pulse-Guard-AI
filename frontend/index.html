@@ -7,9 +7,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/css/tokens.css?v=6" />
-  <link rel="stylesheet" href="/static/css/layout.css?v=6" />
-  <link rel="stylesheet" href="/static/css/components.css?v=6" />
+  <link rel="stylesheet" href="/static/css/tokens.css?v=7" />
+  <link rel="stylesheet" href="/static/css/layout.css?v=7" />
+  <link rel="stylesheet" href="/static/css/components.css?v=7" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -77,8 +77,8 @@
         <div class="cap-grid">
           <article class="cap-card">
             <div class="cap-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
-            <h3>Live IoT Telemetry</h3>
-            <p>Stream temperature, vibration, load, and operating hours over WebSockets with dynamic TLS support.</p>
+            <h3>Azure PdM Telemetry</h3>
+            <p>Track hourly voltage, rotation speed, pressure, and vibration across 100 workshop machines (M001–M100).</p>
           </article>
           <article class="cap-card">
             <div class="cap-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></div>
@@ -202,12 +202,12 @@
               <h3 id="lp-test-machine" style="margin:6px 0 4px;">Lathe Machine 01</h3>
               <div class="risk-ring" id="lp-risk-ring" style="--pct:0;--ring-color:#10b981;">
                 <div class="risk-ring-inner">
-                  <strong id="lp-risk-score" style="color:#0f172a;">—</strong>
-                  <span style="color:#64748b;">failure risk</span>
+                  <strong id="lp-risk-score">—</strong>
+                  <span>failure risk</span>
                 </div>
               </div>
               <div id="lp-risk-badge"><span class="badge badge-healthy">READY TO CHECK</span></div>
-              <p id="lp-risk-msg" style="font-size:13px;color:#475569;margin:12px 0 0;max-width:340px;">
+              <p id="lp-risk-msg" style="font-size:13px;color:var(--text-secondary);margin:12px 0 0;max-width:340px;">
                 Click "Check Machine Condition" to evaluate these values with your trained Random Forest model.
               </p>
               <div class="result-meta">
@@ -437,8 +437,8 @@
   <!-- Toasts -->
   <div class="toast-container" id="toast-container"></div>
 
-  <script src="/static/js/api.js?v=6"></script>
-  <script src="/static/js/charts.js?v=6"></script>
-  <script src="/static/js/app.js?v=6"></script>
+  <script src="/static/js/api.js?v=7"></script>
+  <script src="/static/js/charts.js?v=7"></script>
+  <script src="/static/js/app.js?v=7"></script>
 </body>
 </html>

@@ -4,32 +4,35 @@
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Dark-Blue Industrial Theme (Default) */
-  --bg-canvas: #070d19;
-  --bg-sidebar: #0c1425;
-  --bg-surface: #111c33;
-  --bg-surface-hover: #152340;
-  --bg-elevated: #172645;
-  --bg-input: #0a1222;
-  --border-subtle: #1f3154;
-  --border-strong: #2e487a;
+  --bg-canvas: #060b14;
+  --bg-canvas-glow: radial-gradient(circle at 82% -10%, rgba(14, 165, 233, 0.14), transparent 42%), radial-gradient(circle at 10% 0%, rgba(59, 130, 246, 0.10), transparent 38%);
+  --bg-sidebar: #0a1120;
+  --bg-card-top: rgba(255, 255, 255, 0.04);
+  --bg-surface: #0f182a;
+  --bg-surface-hover: #142038;
+  --bg-elevated: #172542;
+  --bg-input: #09101f;
+  --border-subtle: #1d2c47;
+  --border-strong: #2d446e;
 
-  --text-primary: #eef4fc;
-  --text-secondary: #a8bdd9;
+  --text-primary: #f1f5fb;
+  --text-secondary: #a7bcd8;
   --text-muted: #7088a8;
 
   /* Brand & Semantic Accents */
   --accent: #3b82f6;
+  --accent-2: #06b6d4;
   --accent-hover: #2563eb;
-  --accent-soft: rgba(59, 130, 246, 0.14);
+  --accent-soft: rgba(59, 130, 246, 0.15);
 
   --healthy: #10b981;
-  --healthy-soft: rgba(16, 185, 129, 0.14);
+  --healthy-soft: rgba(16, 185, 129, 0.15);
 
   --warning: #f59e0b;
-  --warning-soft: rgba(245, 158, 11, 0.14);
+  --warning-soft: rgba(245, 158, 11, 0.15);
 
   --critical: #ef4444;
-  --critical-soft: rgba(239, 68, 68, 0.14);
+  --critical-soft: rgba(239, 68, 68, 0.15);
 
   --sim-badge: #38bdf8;
   --sim-soft: rgba(56, 189, 248, 0.14);
@@ -40,21 +43,34 @@
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.18);
-  --shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.55);
+  --shadow-card: inset 0 1px 0 var(--bg-card-top), 0 1px 3px rgba(0, 0, 0, 0.4), 0 10px 28px rgba(2, 6, 23, 0.28);
+  --shadow-modal: 0 24px 70px rgba(2, 6, 23, 0.65);
+
+  /* Band Tokens (Dark) */
+  --band-bg: radial-gradient(circle at 18% 8%, #0e3f64 0%, #091d33 48%, #061221 100%);
+  --band-border: rgba(56, 189, 248, 0.22);
+  --band-text: #f8fafc;
+  --band-muted: #cbd5e1;
+  --band-kpi-bg: rgba(15, 29, 46, 0.72);
+  --band-kpi-border: rgba(148, 163, 184, 0.22);
+  --band-panel-bg: #0f1a2e;
+  --band-panel-border: rgba(56, 189, 248, 0.2);
+  --band-ring-track: #1f3154;
 
   /* Layout */
-  --sidebar-width: 248px;
+  --sidebar-width: 256px;
   --topbar-height: 64px;
   --transition: 180ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 [data-theme="light"] {
-  --bg-canvas: #f4f7fb;
+  --bg-canvas: #f3f6fb;
+  --bg-canvas-glow: radial-gradient(circle at 82% -10%, rgba(37, 99, 235, 0.07), transparent 45%), radial-gradient(circle at 10% 0%, rgba(6, 182, 212, 0.06), transparent 40%);
   --bg-sidebar: #ffffff;
+  --bg-card-top: rgba(255, 255, 255, 0.9);
   --bg-surface: #ffffff;
   --bg-surface-hover: #f8fafc;
-  --bg-elevated: #f1f5f9;
+  --bg-elevated: #eef2f7;
   --bg-input: #f8fafc;
   --border-subtle: #e2e8f0;
   --border-strong: #cbd5e1;
@@ -64,25 +80,37 @@
   --text-muted: #64748b;
 
   --accent: #2563eb;
+  --accent-2: #0284c7;
   --accent-hover: #1d4ed8;
-  --accent-soft: rgba(37, 99, 235, 0.1);
+  --accent-soft: rgba(37, 99, 235, 0.09);
 
   --healthy: #059669;
   --healthy-soft: rgba(5, 150, 105, 0.1);
 
   --warning: #d97706;
-  --warning-soft: rgba(217, 119, 6, 0.12);
+  --warning-soft: rgba(217, 119, 6, 0.11);
 
   --critical: #dc2626;
-  --critical-soft: rgba(220, 38, 38, 0.1);
+  --critical-soft: rgba(220, 38, 38, 0.09);
 
   --sim-badge: #0284c7;
   --sim-soft: rgba(2, 132, 199, 0.1);
   --iot-badge: #7c3aed;
-  --iot-soft: rgba(124, 58, 237, 0.1);
+  --iot-soft: rgba(124, 58, 237, 0.09);
 
-  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 16px rgba(15, 23, 42, 0.04);
-  --shadow-modal: 0 24px 60px rgba(15, 23, 42, 0.22);
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.05), 0 8px 24px rgba(15, 23, 42, 0.045);
+  --shadow-modal: 0 24px 64px rgba(15, 23, 42, 0.18);
+
+  /* Band Tokens (Light) */
+  --band-bg: linear-gradient(160deg, #eaf2ff 0%, #f1f6fc 55%, #e6f4f8 100%);
+  --band-border: #cbd5e1;
+  --band-text: #0f172a;
+  --band-muted: #475569;
+  --band-kpi-bg: rgba(255, 255, 255, 0.88);
+  --band-kpi-border: #cbd5e1;
+  --band-panel-bg: #ffffff;
+  --band-panel-border: #dbe4ef;
+  --band-ring-track: #e2e8f0;
 }
 
 *, *::before, *::after {
@@ -94,6 +122,8 @@ html, body {
   padding: 0;
   height: 100%;
   background-color: var(--bg-canvas);
+  background-image: var(--bg-canvas-glow);
+  background-attachment: fixed;
   color: var(--text-primary);
   font-family: var(--font-sans);
   font-size: 14px;

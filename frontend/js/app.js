@@ -1162,7 +1162,7 @@ function bindLandingUI() {
         ring.style.setProperty("--pct", pct);
         ring.style.setProperty("--ring-color", color);
         $("lp-risk-score").textContent = `${pct}%`;
-        $("lp-risk-score").style.color = "#0f172a";
+        $("lp-risk-score").style.color = color;
         $("lp-test-machine").textContent = res.machine_label;
         $("lp-risk-badge").innerHTML = riskBadge(res.risk_level);
         $("lp-risk-msg").textContent = res.recommendation;
