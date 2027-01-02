@@ -632,36 +632,81 @@ window.runPredNow = async (machineId) => {
 
 /* ---------- 4. Machine Management ---------- */
 async function renderMachines() {
-  const machines = await API.get(`/api/v1/machines?include_retired=true&search=${encodeURIComponent(state.machineSearch)}`);
+  const [machines, latestReadings, latestPreds] = await Promise.all([
+    API.get(`/api/v1/machines?include_retired=true&search=${encodeURIComponent(state.machineSearch)}`),
+    API.get("/api/v1/sensors/latest").catch(() => []),
+    API.get("/api/v1/predictions/latest").catch(() => []),
+  ]);
   state.machinesCache = machines;
+  const rMap = Object.fromEntries((latestReadings || []).map((r) => [r.machine_id, r]));
+  const pMap = Object.fromEntries((latestPreds || []).map((p) => [p.machine_id, p]));
+
+  const activeCount = machines.filter((m) => m.status !== "retired").length;
+  const withReadings = machines.filter((m) => rMap[m.id]).length;
+  const totalMaint = machines.reduce((s, m) => s + Number(m.maintenance_count || 0), 0);
 
   $("page-content").innerHTML = `
+    <section class="grid grid-4" style="margin-bottom:4px;">
+      <div class="card kpi-card" style="--kpi-accent:var(--accent)">
+        <div class="kpi-label">Total Assets</div>
+        <div class="kpi-value">${machines.length}</div>
+      </div>
+      <div class="card kpi-card" style="--kpi-accent:var(--healthy)">
+        <div class="kpi-label">Active Machines</div>
+        <div class="kpi-value" style="color:var(--healthy)">${activeCount}</div>
+      </div>
+      <div class="card kpi-card" style="--kpi-accent:var(--sim-badge)">
+        <div class="kpi-label">With Sensor Data</div>
+        <div class="kpi-value">${withReadings}</div>
+      </div>
+      <div class="card kpi-card" style="--kpi-accent:var(--warning)">
+        <div class="kpi-label">Total Maint. Events</div>
+        <div class="kpi-value">${totalMaint}</div>
+      </div>
+    </section>
+
     <div class="card">
       <div class="toolbar">
         <div class="toolbar-group">
           <input class="input" id="machine-search-input" placeholder="Search code, name, type..." value="${escapeHtml(state.machineSearch)}" />
           <button class="btn btn-secondary btn-sm" id="machine-search-btn">Search</button>
         </div>
-        <button class="btn btn-primary btn-sm" id="add-machine-btn">+ Add Machine</button>
+        <div class="toolbar-group">
+          <button class="btn btn-secondary btn-sm" id="seed-fleet-btn">+ Seed Demo Fleet</button>
+          <button class="btn btn-secondary btn-sm" id="quick-reading-btn">+ Add Real-Time Reading</button>
+          <button class="btn btn-primary btn-sm" id="add-machine-btn">+ Add Machine</button>
+        </div>
       </div>
       ${machines.length === 0
-      ? `<div class="empty-state"><strong>No machines found</strong>Click "+ Add Machine" to register a workshop asset.</div>`
+      ? `<div class="empty-state"><strong>No machines found</strong>Click "+ Add Machine" or "+ Seed Demo Fleet" to register workshop assets.</div>`
       : `<div class="table-wrap"><table>
-              <thead><tr><th>Code</th><th>Name</th><th>Type</th><th>Location</th><th>Hours</th><th>Since Maint.</th><th>Status</th><th>Action</th></tr></thead>
+              <thead><tr><th>Code</th><th>Machine</th><th>Location</th><th>Hours</th><th>Since Maint.</th><th>Latest Sensor</th><th>ML Risk</th><th>Status</th><th>Actions</th></tr></thead>
               <tbody>
                 ${machines
-        .map(
-          (m) => `<tr>
+        .map((m) => {
+          const r = rMap[m.id];
+          const p = pMap[m.id];
+          const sensorCell = r
+            ? `<span class="mono">${r.temperature_c}°C · ${r.vibration_mm_s}</span> ${sourceBadge(r.data_source)}`
+            : `<span style="color:var(--text-muted);font-size:12px;">No reading</span>`;
+          const riskCell = p
+            ? `${riskBadge(p.risk_level)} <span class="mono" style="font-size:12px;">${Math.round(p.failure_probability * 100)}%</span>`
+            : `<span style="color:var(--text-muted);font-size:12px;">Pending</span>`;
+          return `<tr>
                       <td class="mono"><strong>${escapeHtml(m.machine_code)}</strong></td>
-                      <td>${escapeHtml(m.name)}</td>
-                      <td>${escapeHtml(m.machine_type)}</td>
+                      <td><strong>${escapeHtml(m.name)}</strong><div style="font-size:11.5px;color:var(--text-muted)">${escapeHtml(m.machine_type)} · ${m.maintenance_count} maint.</div></td>
                       <td>${escapeHtml(m.location)}</td>
-                      <td class="mono">${m.total_operating_hours}</td>
-                      <td class="mono">${m.hours_since_last_maintenance}</td>
+                      <td class="mono">${m.total_operating_hours}h</td>
+                      <td class="mono">${m.hours_since_last_maintenance}h</td>
+                      <td>${sensorCell}</td>
+                      <td>${riskCell}</td>
                       <td><span class="badge ${m.status === "retired" ? "badge-neutral" : "badge-healthy"}">${escapeHtml(m.status)}</span></td>
-                      <td>${m.status !== "retired" ? `<button class="btn btn-danger btn-sm" onclick="retireMachine(${m.id})">Retire</button>` : "—"}</td>
-                    </tr>`
-        )
+                      <td style="white-space:nowrap;">
+                        <button class="btn btn-secondary btn-sm" onclick="viewMachineDetails(${m.id})">Details</button>
+                        ${m.status !== "retired" ? `<button class="btn btn-primary btn-sm" onclick="openAddReadingModal(${m.id})">+ Data</button> <button class="btn btn-danger btn-sm" onclick="retireMachine(${m.id})">Retire</button>` : ""}
+                      </td>
+                    </tr>`;
+        })
         .join("")}
               </tbody>
             </table></div>`
@@ -673,7 +718,32 @@ async function renderMachines() {
     state.machineSearch = $("machine-search-input").value;
     renderMachines();
   };
-  $("add-machine-btn").onclick = () =>
+  $("quick-reading-btn").onclick = () => {
+    const active = machines.filter((m) => m.status !== "retired");
+    if (!active.length) {
+      toast("Add a machine first before logging readings.", true);
+      return;
+    }
+    window.openAddReadingModal(active[0].id);
+  };
+  $("seed-fleet-btn").onclick = async () => {
+    const sampleFleet = [
+      { machine_code: "CNC-101", name: "CNC Turning Lathe #1", machine_type: "CNC Lathe", location: "Bay A", total_operating_hours: 420.5 },
+      { machine_code: "PRESS-202", name: "Hydraulic Press #2", machine_type: "Hydraulic Press", location: "Bay B", total_operating_hours: 685.0 },
+      { machine_code: "MILL-303", name: "Vertical Milling Unit", machine_type: "Milling Machine", location: "Bay A", total_operating_hours: 312.2 },
+      { machine_code: "COMP-404", name: "Rotary Air Compressor", machine_type: "Air Compressor", location: "Utility Room", total_operating_hours: 940.0 },
+    ];
+    let added = 0;
+    for (const m of sampleFleet) {
+      try {
+        await API.post("/api/v1/machines", m);
+        added += 1;
+      } catch (_) {}
+    }
+    toast(added > 0 ? `Added ${added} workshop machine(s)` : "Demo fleet machines already exist");
+    renderMachines();
+  };
+  $("add-machine-btn").onclick = () => {
     openModal(
       "Register New Machine",
       `<form id="new-machine-form" class="form-grid">
@@ -688,8 +758,6 @@ async function renderMachines() {
         </div>
       </form>`
     );
-
-  setTimeout(() => {
     const form = $("new-machine-form");
     if (form) {
       form.onsubmit = async (e) => {
@@ -711,8 +779,117 @@ async function renderMachines() {
         }
       };
     }
-  }, 0);
+  };
 }
+
+window.viewMachineDetails = async (id) => {
+  const m = state.machinesCache.find((x) => x.id === id);
+  if (!m) return;
+  try {
+    const [readings, preds] = await Promise.all([
+      API.get(`/api/v1/machines/${id}/readings?limit=5`).catch(() => []),
+      API.get(`/api/v1/predictions?machine_id=${id}&limit=1`).catch(() => []),
+    ]);
+    const latest = readings[0] || null;
+    const pred = preds[0] || null;
+    openModal(
+      `${m.machine_code} — Machine Details`,
+      `<div class="grid grid-2" style="gap:10px;margin-bottom:14px;">
+        <div class="cm-cell" style="text-align:left;"><span style="font-size:11px;color:var(--text-muted)">Name</span><strong>${escapeHtml(m.name)}</strong></div>
+        <div class="cm-cell" style="text-align:left;"><span style="font-size:11px;color:var(--text-muted)">Type / Location</span><strong>${escapeHtml(m.machine_type)} · ${escapeHtml(m.location)}</strong></div>
+        <div class="cm-cell" style="text-align:left;"><span style="font-size:11px;color:var(--text-muted)">Operating Hours</span><span class="mono" style="font-size:16px;">${m.total_operating_hours} h</span></div>
+        <div class="cm-cell" style="text-align:left;"><span style="font-size:11px;color:var(--text-muted)">Since Last Maint.</span><span class="mono" style="font-size:16px;">${m.hours_since_last_maintenance} h (${m.maintenance_count} logs)</span></div>
+      </div>
+      <div style="font-size:12px;font-weight:600;color:var(--text-secondary);margin-bottom:6px;">Latest Telemetry &amp; ML Forecast</div>
+      <div class="feed-item" style="margin-bottom:12px;">
+        <div>
+          ${latest ? `<div class="mono">T=${latest.temperature_c}°C · V=${latest.vibration_mm_s} mm/s · Load=${latest.load_percent}%</div><div style="font-size:11.5px;color:var(--text-muted)">${fmtDateTime(latest.recorded_at)}</div>` : `<span style="color:var(--text-muted)">No readings logged yet.</span>`}
+        </div>
+        ${latest ? sourceBadge(latest.data_source) : ""}
+      </div>
+      <div class="feed-item" style="margin-bottom:14px;">
+        <div>
+          ${pred ? `<strong>${escapeHtml(pred.predicted_fault_type)}</strong><div style="font-size:11.5px;color:var(--text-muted)">Model: ${escapeHtml(pred.model_version)} · ${Math.round(pred.failure_probability * 100)}% risk</div>` : `<span style="color:var(--text-muted)">No prediction yet.</span>`}
+        </div>
+        ${pred ? riskBadge(pred.risk_level) : ""}
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button class="btn btn-secondary btn-sm" onclick="closeModal()">Close</button>
+        ${m.status !== "retired" ? `<button class="btn btn-primary btn-sm" onclick="openAddReadingModal(${m.id})">+ Add Real-Time Reading</button>` : ""}
+      </div>`
+    );
+  } catch (err) {
+    toast(err.message, true);
+  }
+};
+
+window.openAddReadingModal = (machineId) => {
+  const active = state.machinesCache.filter((m) => m.status !== "retired");
+  const selected = active.find((m) => m.id === machineId) || active[0];
+  if (!selected) return;
+
+  openModal(
+    "Add Real-Time Sensor Reading",
+    `<form id="add-reading-form" class="form-grid">
+      <div class="form-field full">
+        <label class="form-label">Machine</label>
+        <select class="select" name="machine_id" required>
+          ${active.map((m) => `<option value="${m.id}" ${m.id === selected.id ? "selected" : ""}>${escapeHtml(m.machine_code)} — ${escapeHtml(m.name)}</option>`).join("")}
+        </select>
+      </div>
+      <div class="form-field">
+        <label class="form-label">Data Source</label>
+        <select class="select" name="data_source" required>
+          <option value="physical_iot">LIVE IOT (physical_iot)</option>
+          <option value="simulated">SIMULATED (synthetic)</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label class="form-label">Operating Hours</label>
+        <input class="input" type="number" step="0.1" min="0" name="operating_hours" value="${Number(selected.total_operating_hours || 0) + 1}" required />
+      </div>
+      <div class="form-field">
+        <label class="form-label">Temperature (°C)</label>
+        <input class="input" type="number" step="0.1" min="-20" max="250" name="temperature_c" value="66.5" required />
+      </div>
+      <div class="form-field">
+        <label class="form-label">Vibration (mm/s)</label>
+        <input class="input" type="number" step="0.01" min="0" max="100" name="vibration_mm_s" value="2.35" required />
+      </div>
+      <div class="form-field full">
+        <label class="form-label">Load (%)</label>
+        <input class="input" type="number" step="0.1" min="0" max="150" name="load_percent" value="72.0" required />
+      </div>
+      <div class="form-field full" style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px">
+        <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary">Ingest &amp; Run ML</button>
+      </div>
+    </form>`
+  );
+
+  const form = $("add-reading-form");
+  if (form) {
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      try {
+        await API.post("/api/v1/sensors/ingest", {
+          machine_id: Number(fd.get("machine_id")),
+          data_source: fd.get("data_source"),
+          temperature_c: Number(fd.get("temperature_c")),
+          vibration_mm_s: Number(fd.get("vibration_mm_s")),
+          load_percent: Number(fd.get("load_percent")),
+          operating_hours: Number(fd.get("operating_hours")),
+        });
+        closeModal();
+        toast("Reading saved & ML prediction updated!");
+        renderMachines();
+      } catch (err) {
+        toast(err.message, true);
+      }
+    };
+  }
+};
 
 window.retireMachine = async (id) => {
   try {
