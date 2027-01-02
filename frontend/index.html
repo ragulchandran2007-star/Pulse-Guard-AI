@@ -7,9 +7,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/css/tokens.css?v=7" />
-  <link rel="stylesheet" href="/static/css/layout.css?v=7" />
-  <link rel="stylesheet" href="/static/css/components.css?v=7" />
+  <link rel="stylesheet" href="/static/css/tokens.css?v=8" />
+  <link rel="stylesheet" href="/static/css/layout.css?v=8" />
+  <link rel="stylesheet" href="/static/css/components.css?v=8" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -62,7 +62,7 @@
           <div class="spec-row"><span style="color:var(--text-secondary)">Selected Model</span><span class="mono">Random Forest</span></div>
           <div class="spec-row"><span style="color:var(--text-secondary)">ROC-AUC (Hold-out)</span><span class="mono" id="lp-roc">—</span></div>
           <div class="spec-row"><span style="color:var(--text-secondary)">Recall (Failures Caught)</span><span class="mono" id="lp-recall">—</span></div>
-          <div class="spec-row"><span style="color:var(--text-secondary)">Features</span><span class="mono">volt / rotate / press / vib</span></div>
+          <div class="spec-row"><span style="color:var(--text-secondary)">Data Streams</span><span class="badge badge-simulated">IoT + Synthetic</span></div>
           <div class="spec-row"><span style="color:var(--text-secondary)">Validation Method</span><span class="mono">Chronological 80/20</span></div>
         </aside>
       </section>
@@ -105,6 +105,50 @@
             <h3>Secure Access &amp; Audits</h3>
             <p>Salted scrypt login, role tags, X-API-Key sensor protection, and downloadable CSV audit reports.</p>
           </article>
+        </div>
+      </section>
+
+      <!-- AI-Driven Predictive Maintenance Pillars (Original Copy) -->
+      <section class="landing-section" id="lp-pillars">
+        <div class="landing-section-head">
+          <div class="hero-eyebrow">AI-Driven Predictive Maintenance Pillars</div>
+          <h2>From Signal Capture to Preventive Action</h2>
+          <p>Original architecture covering the four practical stages of modern industrial reliability workflows — combining labeled benchmark training, reproducible synthetic tests, and live IoT streams.</p>
+        </div>
+        <div class="workflow-strip">
+          <div class="workflow-step">
+            <span class="workflow-num">01</span>
+            <div>
+              <strong>Condition Monitoring</strong>
+              <span>Continuous tracking of voltage, rotation, pressure, and vibration with strict source tagging.</span>
+            </div>
+          </div>
+          <div class="workflow-step">
+            <span class="workflow-num">02</span>
+            <div>
+              <strong>Anomaly Detection</strong>
+              <span>Multi-variable drift detection using trained ML pipelines rather than rigid single-value limits.</span>
+            </div>
+          </div>
+          <div class="workflow-step">
+            <span class="workflow-num">03</span>
+            <div>
+              <strong>Fault Diagnosis</strong>
+              <span>Identifies the strongest contributing sensor channel to guide technician root-cause checks.</span>
+            </div>
+          </div>
+          <div class="workflow-step">
+            <span class="workflow-num">04</span>
+            <div>
+              <strong>Prognostic Guidance</strong>
+              <span>Maps failure probability to action tiers (Healthy, Attention, Critical) and schedules inspections.</span>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:22px;">
+          <span class="badge badge-accent">Benchmark: Microsoft Azure PdM (M001–M100)</span>
+          <span class="badge badge-simulated">SYNTHETIC: Reproducible Seeded Simulator</span>
+          <span class="badge badge-physical_iot">LIVE IOT: Authenticated Hardware Feed</span>
         </div>
       </section>
 
@@ -332,7 +376,8 @@
           <h1 class="page-title" id="page-title">Overview Dashboard</h1>
         </div>
         <div class="topbar-right">
-          <span class="badge badge-physical_iot"><span class="dot"></span> LIVE IOT ONLY</span>
+          <span class="badge badge-simulated"><span class="dot"></span> HYBRID: IOT + SYNTHETIC</span>
+          <button class="btn btn-secondary btn-sm" id="sim-toggle-btn">Start Simulator</button>
           <span class="badge badge-neutral" id="ws-status">
             <span class="dot"></span> Connecting...
           </span>
@@ -437,8 +482,8 @@
   <!-- Toasts -->
   <div class="toast-container" id="toast-container"></div>
 
-  <script src="/static/js/api.js?v=7"></script>
-  <script src="/static/js/charts.js?v=7"></script>
-  <script src="/static/js/app.js?v=7"></script>
+  <script src="/static/js/api.js?v=8"></script>
+  <script src="/static/js/charts.js?v=8"></script>
+  <script src="/static/js/app.js?v=8"></script>
 </body>
 </html>

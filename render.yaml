@@ -18,4 +18,4 @@ services:
       - key: SECRET_KEY
         generateValue: true
       - key: ALLOW_SIMULATED_DATA
-        value: "false"
+        value: "true"

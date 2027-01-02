@@ -243,7 +243,7 @@ async function renderOverview() {
   ChartHelpers.createLineChart("overview-temp-chart", "Temperature", c.red, [], [], "°C");
   ChartHelpers.createLineChart("overview-vib-chart", "Vibration", c.blue, [], [], "mm/s");
   if (machine_overview.length > 0) {
-    API.get(`/api/v1/machines/${machine_overview[0].id}/readings?limit=20&data_source=physical_iot`)
+    API.get(`/api/v1/machines/${machine_overview[0].id}/readings?limit=20`)
       .then((readings) => {
         if (state.page !== "overview") return;
         readings.reverse();
@@ -270,7 +270,7 @@ async function renderMonitoring() {
   }
 
   const readings = await API.get(
-    `/api/v1/machines/${state.selectedMachineId}/readings?limit=25&data_source=physical_iot`
+    `/api/v1/machines/${state.selectedMachineId}/readings?limit=25`
   );
   const latest = readings[0] || null;
   const chron = [...readings].reverse();
@@ -283,10 +283,10 @@ async function renderMonitoring() {
           <select class="select" id="mon-machine-select">
             ${machines.map((m) => `<option value="${m.id}" ${m.id === state.selectedMachineId ? "selected" : ""}>${escapeHtml(m.machine_code)} — ${escapeHtml(m.name)}</option>`).join("")}
           </select>
-          ${sourceBadge(latest?.data_source || "physical_iot")}
+          ${sourceBadge(latest?.data_source)}
         </div>
         <div class="toolbar-group" style="font-size:12px;color:var(--text-muted)">
-          Accepting live <span class="mono">physical_iot</span> sensor telemetry only
+          Accepting live <span class="mono">physical_iot</span> &amp; tagged <span class="mono">simulated</span> telemetry
         </div>
       </div>
     </div>
@@ -1036,7 +1036,6 @@ function updateAlertBadge(count) {
 function handleLiveEvent(msg) {
   if (msg.type === "sensor_reading") {
     const d = msg.data;
-    if (d.data_source !== "physical_iot") return;
     const label = fmtTime(d.recorded_at);
     if (state.page === "overview") {
       ChartHelpers.pushPoint("overview-temp-chart", label, d.temperature_c);
@@ -1050,8 +1049,7 @@ function handleLiveEvent(msg) {
       ChartHelpers.pushPoint("mon-vib-chart", label, d.vibration_mm_s);
     }
   } else if (msg.type === "alert") {
-    if (msg.data.data_source !== "physical_iot") return;
-    toast(`Alert: ${msg.data.title}`, msg.data.severity === "critical");
+    toast(`Alert (${msg.data.data_source}): ${msg.data.title}`, msg.data.severity === "critical");
     const badge = $("alert-nav-badge");
     const current = Number(badge.textContent || 0);
     updateAlertBadge(current + 1);
@@ -1277,6 +1275,34 @@ async function init() {
   $("modal-backdrop").onclick = (e) => {
     if (e.target === $("modal-backdrop")) closeModal();
   };
+
+  // Hybrid simulator quick toggle (tagged data_source='simulated', never mixed with physical_iot)
+  const simBtn = $("sim-toggle-btn");
+  if (simBtn) {
+    const syncSimBtn = async () => {
+      try {
+        const s = await API.get("/api/v1/simulator/status");
+        state.simRunning = s.running;
+        simBtn.textContent = s.running ? "Stop Simulator" : "Start Simulator";
+        simBtn.className = s.running ? "btn btn-danger btn-sm" : "btn btn-secondary btn-sm";
+      } catch (_) {}
+    };
+    simBtn.onclick = async () => {
+      try {
+        if (state.simRunning) {
+          await API.post("/api/v1/simulator/stop");
+          toast("Synthetic simulator stopped");
+        } else {
+          await API.post("/api/v1/simulator/start", { interval_seconds: 2, seed: 42, scenario: "normal" });
+          toast("Synthetic simulator started (tagged SIMULATED)");
+        }
+        syncSimBtn();
+      } catch (err) {
+        toast(err.message, true);
+      }
+    };
+    syncSimBtn();
+  }
 
   // Routing
   window.addEventListener("hashchange", () => {
